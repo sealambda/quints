@@ -30,7 +30,7 @@ dev = [
 # Zensical is beta (0.x) and its interfaces may still change — pin exactly,
 # bump deliberately after checking the release notes.
 docs = [
-    "zensical==0.1.1",
+    "zensical==0.1.4",
 ]
 
 [tool.uv]
