@@ -1,6 +1,7 @@
 """JSON-output contract for the CLI (plan 5.2: machine-readable everywhere)."""
 
 import json
+import re
 from datetime import UTC
 from pathlib import Path
 
@@ -309,7 +310,7 @@ def test_prices_sync_json_end_to_end(tmp_path: Path, monkeypatch: pytest.MonkeyP
             "unavailable": 0,
             "had_through": str(seeded),
         }
-    text = out.read_text()
+    text = re.sub(" +", " ", out.read_text())
     assert f"{today} price USD 0.80123 CHF" in text
     assert f"; quints: verified EUR/CHF 2024-01-01..{today}" in text
 
@@ -347,7 +348,7 @@ def test_prices_sync_reads_ledger_metadata_like_bean_price(
     assert res.exit_code == 0, res.output
     d = json.loads(res.output)
     assert list(d["per_currency"]) == ["EUR"] and d["added"] == 5
-    assert f"{today} price EUR 0.93456 CHF" in out.read_text()
+    assert f"{today} price EUR 0.93456 CHF" in re.sub(" +", " ", out.read_text())
 
 
 def test_invoice_json_reports_the_reference_it_used(tmp_path: Path) -> None:

@@ -57,6 +57,7 @@ from pathlib import Path
 from typing import Protocol
 
 from beancount.core import amount, data
+from beancount.scripts.format import align_beancount
 
 from . import ledger
 
@@ -65,6 +66,7 @@ DEFAULT_SOURCE = "beanprice_bazg"
 DEFAULT_CURRENCIES = ("USD", "EUR")
 DEFAULT_QUOTE = "CHF"
 DEFAULT_BACKFILL_START = Date(2024, 1, 1)
+_CURRENCY_COLUMN = 61  # fava's default, so its "format" button agrees with the sync
 # Books and vouchers are kept ten years from the end of their fiscal year
 # (Art. 958f Abs. 1 OR), so no rate older than 1 January ten years back is
 # ever needed: a scan never starts before it.
@@ -338,9 +340,10 @@ class _PriceFile:
             lines.append("")
             for d, q, p in rows:
                 comment = self.comments.get((ccy, d, q))
-                line = f"{d:%Y-%m-%d} price {ccy:<3} {p} {q}"
+                line = f"{d:%Y-%m-%d} price {ccy} {p} {q}"
                 lines.append(f"{line}  {comment}" if comment else line)
-        ledger.atomic_write(self.out, "\n".join(lines) + "\n")
+        text = align_beancount("\n".join(lines) + "\n", currency_column=_CURRENCY_COLUMN)
+        ledger.atomic_write(self.out, text)
 
     def newest(self, ccy: str, quote: str) -> Date | None:
         return max(self.dates(ccy, quote), default=None)
