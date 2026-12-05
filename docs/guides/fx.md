@@ -84,7 +84,9 @@ adds:
 
 - **A maintained file.** `bean-price` prints directives for you to paste.
   Sync owns `prices.bean`: sorted, one entry per day, weekend echoes
-  de-duplicated, manual overrides left alone.
+  de-duplicated, manual overrides left alone, and aligned like
+  `bean-format -c 61` (Fava's default currency column), so running either
+  formatter on it changes nothing.
 - **Gap filling.** `bean-price` fetches the dates you ask for. Sync
   re-checks the whole history on every run.
 - **Full precision.** `bean-price --update` rounds through the ledger's

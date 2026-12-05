@@ -9,6 +9,7 @@ our own beanprice-bazg. No network — sources are instantiated, not queried.
 from __future__ import annotations
 
 import inspect
+import re
 from datetime import date, datetime
 from decimal import Decimal
 from pathlib import Path
@@ -76,7 +77,7 @@ def test_sync_drives_a_real_beanprice_source_subclass(tmp_path: Path) -> None:
     # values (the genuine beanprice NamedTuple) into the file.
     assert src.fetched == [date(2026, 1, d) for d in (1, 2, 3)]
     assert r.per_currency["EUR"].added == 3
-    assert "2026-01-02 price EUR 2 CHF" in out.read_text()
+    assert "2026-01-02 price EUR 2 CHF" in re.sub(" +", " ", out.read_text())
 
 
 def test_source_map_parsing_agrees_with_beanprice() -> None:
