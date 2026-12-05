@@ -8,6 +8,7 @@ rewrite dropped lines it didn't parse, a truncated PDF counted as filed,
 
 import json
 import os
+import re
 import subprocess
 from collections.abc import Callable
 from datetime import UTC, date, datetime, timedelta
@@ -128,9 +129,9 @@ def test_unusual_but_valid_price_lines_survive_a_rewrite(tmp_path: Path) -> None
         "2026-07-01 price EUR 0.95 CHF  ; manual override, bank rate\n"
     )
     _sync(out, today, Weekdays(today))
-    text = out.read_text()
+    text = re.sub(" +", " ", out.read_text())
     assert "2026-07-01 price VBTLX.US 123.45 USD" in text
-    assert "2026-07-01 price EUR 0.95 CHF  ; manual override, bank rate" in text
+    assert "2026-07-01 price EUR 0.95 CHF ; manual override, bank rate" in text
 
 
 def test_a_line_the_price_file_cannot_hold_is_refused(tmp_path: Path) -> None:

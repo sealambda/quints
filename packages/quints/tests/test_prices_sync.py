@@ -1,5 +1,6 @@
 """Tests for the resumable, gap-aware price sync (no network — fake sources)."""
 
+import re
 from collections.abc import Callable
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
@@ -294,7 +295,7 @@ def test_header_and_foreign_quote_lines_preserved(tmp_path: Path) -> None:
         currencies=("EUR",),
         source=BazgLikeSource(),
     )
-    text = out.read_text()
+    text = re.sub(" +", " ", out.read_text())
     assert text.startswith(";; keep me\n;; and me")
     assert "2026-01-01 price BTC 60000.00 USD" in text
 
@@ -313,7 +314,7 @@ def test_ticker_mapping_translates_source_symbols(tmp_path: Path) -> None:
     )
     # The source was asked for its own symbol; the file keeps the commodity.
     assert src.tickers == {"EUR-CHF"}
-    assert "2026-01-01 price EUR 1.1 CHF" in out.read_text()
+    assert "2026-01-01 price EUR 1.1 CHF" in re.sub(" +", " ", out.read_text())
 
 
 def test_wrong_quote_currency_fails_loudly(tmp_path: Path) -> None:
@@ -393,7 +394,7 @@ def test_inverted_source_writes_reciprocal_rate(tmp_path: Path) -> None:
 
     job = prices.SyncJob("USD", "CHF", (prices.ChainLink(ChfUsd(), "CHFUSD", invert=True),))
     prices.sync(out, today=date(2026, 1, 1), backfill_start=date(2026, 1, 1), jobs=[job])
-    assert "2026-01-01 price USD 0.8 CHF" in out.read_text()
+    assert "2026-01-01 price USD 0.8 CHF" in re.sub(" +", " ", out.read_text())
 
 
 def test_multiple_quotes_per_commodity_stay_separate(tmp_path: Path) -> None:
@@ -415,7 +416,23 @@ def test_multiple_quotes_per_commodity_stay_separate(tmp_path: Path) -> None:
     # Result keys disambiguate by quote; the file keeps both series and both
     # watermarks apart.
     assert set(r.per_currency) == {"EUR/CHF", "EUR/USD"}
-    text = out.read_text()
+    text = re.sub(" +", " ", out.read_text())
     assert "2026-01-01 price EUR 0.9 CHF" in text and "2026-01-01 price EUR 1.1 USD" in text
     assert "; quints: verified EUR/CHF 2026-01-01..2026-01-01" in text
     assert "; quints: verified EUR/USD 2026-01-01..2026-01-01" in text
+
+
+def test_rewrite_aligns_quotes_at_favas_currency_column(tmp_path: Path) -> None:
+    out = tmp_path / "prices.bean"
+    out.write_text("2026-01-01 price BTC 60000.00 USD\n")
+    prices.sync(
+        out,
+        today=date(2026, 1, 2),
+        backfill_start=date(2026, 1, 1),
+        currencies=("EUR",),
+        source=BazgLikeSource(),
+    )
+    rows = [ln for ln in out.read_text().splitlines() if " price " in ln]
+    assert len(rows) == 3
+    # Like `bean-format -c 61`: every quote currency starts in column 61.
+    assert {len(ln) - len(ln.split()[-1]) for ln in rows} == {60}
