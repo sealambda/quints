@@ -56,11 +56,11 @@ method = "direct"                   # or "indirect": credit a Wertberichtigung (
 prorata = "full"                    # or "months" in the year of acquisition
 receivable_review_days = 90         # open longer at year end → Delkredere review
 
-# MT940 statements → staging/. '*' = booked as drafted, '!' = still
+# UBS statements → staging/. '*' = booked as drafted, '!' = still
 # needs a VAT decision + linked document before it reaches your books.
 [import.ubs]
 account = "Assets:CH:GmbH:Current:UBS:CHF"
-iban = "CH9300762011623852957"   # your IBAN, as in the MT940 :25: field
+iban = "CH9300762011623852957"   # your IBAN, as the statement names it
 rules = [
     ['\bacme\b', "Assets:CH:GmbH:Receivable:Trade", "*"],
 ]

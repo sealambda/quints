@@ -9,16 +9,22 @@ Importers never write to your books. The loop:
 
 !!! abstract "Applies if"
     - **Legal form:** Einzelfirma, GmbH or AG. Same steps for all three.
-    - **Sources:** UBS (MT940), Yapeal (CSV), Wise and Stripe (API or JSON
-      export).
+    - **Sources:** UBS (camt.053 or MT940), Yapeal (CSV), Wise (camt.053,
+      API or JSON export) and Stripe (API or JSON export).
     - **VAT status:** any. It only changes how a draft is completed —
       [below](#complete-a-draft).
 
-## UBS (MT940)
+## UBS (camt.053 or MT940)
 
 ```bash
+quints import ubs statements/ubs-2026-07-03.xml
 quints import ubs statements/ubs-2026.mt940
 ```
+
+UBS delivers camt.053 as one `.xml` file per day, and MT940 for any
+period. Pass as many files as you have, in either format: a booking that
+two of them carry is drafted once, and only the latest closing balance is
+asserted.
 
 Every movement on the account becomes a draft in `staging/`, flagged:
 
@@ -27,6 +33,11 @@ Every movement on the account becomes a draft in `staging/`, flagged:
 
 Rules are `[payee regex, counter account, flag]` triples under `[import.ubs]`
 in [quints.toml](../reference/configuration.md).
+
+The two formats date a booking differently: camt.053 drafts carry the
+booking date, MT940 drafts the value date. A collective credit that
+camt.053 breaks down is drafted as one draft per payment, so each can
+clear its own invoice.
 
 ## Yapeal (CSV)
 
@@ -49,6 +60,23 @@ quints import stripe --fetch --from 2026-07-01 --to 2026-09-30
 arguments. Wise conversions are merged into one transaction. Stripe fees and
 payouts are split out, and the VAT in Stripe's own fees is drafted against
 InputVAT.
+
+### Wise without an API token
+
+```bash
+quints import wise statements/wise-eur-2026-08.xml
+```
+
+Download the statement in Wise (Statements and reports → Statements) in
+the format CAMT.053: one `.xml` file per currency, in a ZIP when you pick
+several. Pass them all in one command.
+
+- A fee is posted to `fees_account` inside the transaction it belongs to,
+  whether Wise shows it inside the amount or as a line of its own.
+- A statement that runs to today has no final closing balance, so none is
+  asserted. Export up to yesterday to get the assertion.
+- The drafts carry the same `wise_id:` as the API's, so the two routes can
+  be mixed.
 
 ## Importing twice
 

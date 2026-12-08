@@ -45,7 +45,7 @@ books, [Getting started](getting-started.md) opens with
 | Know whether you must register for VAT | `quints vat liability` | [Register, switch method, deregister](guides/vat-registration.md) |
 | Record a registration, method switch or deregistration | `quints.toml` → `[entity]`, `[[vat.change]]` | [Register, switch method, deregister](guides/vat-registration.md) |
 | File a VAT return | `quints vat report -p 2026-Q3`, then `quints vat export` | [File your VAT return](guides/vat.md) |
-| Book bank/PSP activity | `quints import ubs <statement.mt940>` | [Import statements](guides/importing.md) |
+| Book bank/PSP activity | `quints import ubs <statement.xml>` | [Import statements](guides/importing.md) |
 | See what you owe | `quints payables` | [Import statements](guides/importing.md) |
 | Send a QR-bill invoice | `quints invoice <invoice.yaml>` | [Invoicing](guides/invoicing.md) |
 | Send the next recurring invoice | `quints invoice new --from <last.yaml> --period 2026-08` | [Invoicing](guides/invoicing.md#the-next-invoice-of-a-recurring-one) |
@@ -73,12 +73,13 @@ warranty
 
 ## The building blocks
 
-quints is six PyPI distributions, each usable on its own in any beancount
+quints is seven PyPI distributions, each usable on its own in any beancount
 setup: [`quints`](https://pypi.org/project/quints/),
+[`beangulp-camt`](https://pypi.org/project/beangulp-camt/),
 [`beangulp-mt940`](https://pypi.org/project/beangulp-mt940/),
 [`beangulp-yapeal`](https://pypi.org/project/beangulp-yapeal/),
 [`beangulp-wise`](https://pypi.org/project/beangulp-wise/),
 [`beangulp-stripe`](https://pypi.org/project/beangulp-stripe/) and
 [`beanprice-bazg`](https://pypi.org/project/beanprice-bazg/). Installing
-`quints` pulls in the other five. Source:
+`quints` pulls in the other six. Source:
 [github.com/sealambda/quints](https://github.com/sealambda/quints).

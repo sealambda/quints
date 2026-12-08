@@ -108,8 +108,8 @@ quints invoice invoicing/invoices/acme-2026-07.yaml   # QR-bill PDF, cross-check
 
 <!-- no-test: needs a statement file, and the network -->
 ```bash
-quints import ubs <statement.mt940>   # drafts into staging/, never into your books
-quints prices sync                    # official BAZG/EZV daily CHF rates
+quints import ubs <statement.xml>   # camt.053 or MT940: drafts into staging/, never into your books
+quints prices sync                  # official BAZG/EZV daily CHF rates
 ```
 
 - **VAT.** Registration, a switch of method, annual filing and
@@ -143,12 +143,13 @@ code](docs/assets/statements.png)
 
 ## Packages
 
-Six distributions live in this repo, each usable on its own in any beancount
-setup. Installing `quints` pulls in the other five.
+Seven distributions live in this repo, each usable on its own in any beancount
+setup. Installing `quints` pulls in the other six.
 
 | Package | What it does |
 |---|---|
 | [`quints`](packages/quints) | the CLI: VAT, invoicing, statements, importing into staging, a Fava extension |
+| [`beangulp-camt`](packages/beangulp-camt) | beangulp importers for ISO 20022 camt.053 bank statements (UBS and other Swiss banks, Wise) |
 | [`beangulp-mt940`](packages/beangulp-mt940) | beangulp importer for SWIFT MT940 bank statements (UBS et al.) |
 | [`beangulp-yapeal`](packages/beangulp-yapeal) | beangulp importer for Yapeal CSV bank statements |
 | [`beangulp-wise`](packages/beangulp-wise) | beangulp importer for Wise balance statements, with an SCA-capable API client |

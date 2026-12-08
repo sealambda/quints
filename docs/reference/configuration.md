@@ -234,7 +234,7 @@ decision and a linked document.
 ```toml
 [import.ubs]
 account = "Assets:CH:Einzelfirma:Current:UBS:CHF"
-iban = "CH9300762011623852957"      # identifies statements (MT940 :25: field)
+iban = "CH9300762011623852957"      # identifies statements (camt.053 and MT940)
 rules = [
     ['\backme\b', "Assets:CH:Einzelfirma:Receivable:Trade", "*"],
     ["cloudflare", "Expenses:CH:Einzelfirma:IT:Hosting", "!"],

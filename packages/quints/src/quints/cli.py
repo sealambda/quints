@@ -1692,18 +1692,21 @@ def import_yapeal(
 
 @import_app.command("ubs")
 def import_ubs(
-    statement: Path = typer.Argument(..., help="UBS MT940 statement file."),
+    statements: list[Path] = typer.Argument(
+        ..., help="UBS statement file(s): camt.053 (one .xml per day) or MT940."
+    ),
     out: Path = typer.Option(importing_mod.DEFAULT_STAGING, "--out", help="Staging directory."),
     as_json: bool = typer.Option(False, "--json", help="Machine-readable output."),
     file: Path = _file_option(),
 ):
-    """Draft the UBS CHF account's activity from an MT940 statement."""
+    """Draft the UBS account's activity from camt.053 or MT940 statements."""
     _require_ledger(file)
-    if not statement.exists():
-        typer.secho(f"ERROR: statement not found: {statement}", fg="red", err=True)
-        raise typer.Exit(1)
+    for statement in statements:
+        if not statement.exists():
+            typer.secho(f"ERROR: statement not found: {statement}", fg="red", err=True)
+            raise typer.Exit(1)
     try:
-        result = importing_mod.run_ubs(statement, file, out)
+        result = importing_mod.run_ubs(statements, file, out)
     except ValueError as e:
         typer.secho(f"ERROR: {e}", fg="red", err=True)
         raise typer.Exit(1) from None
@@ -1713,7 +1716,9 @@ def import_ubs(
 
 @import_app.command("wise")
 def import_wise(
-    statements: list[Path] | None = typer.Argument(None, help="Wise statement.json file(s)."),
+    statements: list[Path] | None = typer.Argument(
+        None, help="Wise statement file(s): the API's statement.json or the CAMT.053 download."
+    ),
     fetch: bool = typer.Option(False, "--fetch", help="Fetch statements from the Wise API first."),
     from_: str | None = typer.Option(None, "--from", metavar="YYYY-MM-DD"),
     to: str | None = typer.Option(None, "--to", metavar="YYYY-MM-DD"),
@@ -1747,7 +1752,7 @@ def import_wise(
         for path in statements:
             typer.echo(f"fetched {path}")
     if not statements:
-        typer.secho("ERROR: pass statement.json file(s) or --fetch.", fg="red", err=True)
+        typer.secho("ERROR: pass statement file(s) or --fetch.", fg="red", err=True)
         raise typer.Exit(1)
     try:
         result = importing_mod.run_wise(list(statements), file, out)
