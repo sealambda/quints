@@ -10,6 +10,7 @@ supported-markers = [
 
 [manifest]
 members = [
+    "beangulp-camt",
     "beangulp-mt940",
     "beangulp-stripe",
     "beangulp-wise",
@@ -139,6 +140,29 @@ sdist = { url = "https://files.pythonhosted.org/packages/39/e6/5b3307d3035439f60
 wheels = [
     { url = "https://files.pythonhosted.org/packages/a8/96/7783234d39c295ef92070dcc0b04451c217e7e907ca5ec28d33f008de339/beangulp-0.2.0-py3-none-any.whl", hash = "sha256:3177f57e433ae0b75352d052e7e20892791e6eab0d95cf07ca458b35b39788fe", size = 90311, upload-time = "2025-01-20T08:24:15.935Z" },
 ]
+
+[[package]]
+name = "beangulp-camt"
+version = "0.1.0"
+source = { editable = "packages/beangulp-camt" }
+dependencies = [
+    { name = "beancount" },
+    { name = "beangulp" },
+]
+
+[package.dev-dependencies]
+dev = [
+    { name = "pytest" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "beancount", specifier = ">=3.0" },
+    { name = "beangulp", specifier = ">=0.2" },
+]
+
+[package.metadata.requires-dev]
+dev = [{ name = "pytest", specifier = ">=8" }]
 
 [[package]]
 name = "beangulp-mt940"
@@ -2181,6 +2205,7 @@ name = "quints-monorepo"
 version = "0"
 source = { virtual = "." }
 dependencies = [
+    { name = "beangulp-camt" },
     { name = "beangulp-mt940" },
     { name = "beangulp-stripe" },
     { name = "beangulp-wise", extra = ["sca"] },
@@ -2210,6 +2235,7 @@ docs = [
 
 [package.metadata]
 requires-dist = [
+    { name = "beangulp-camt", editable = "packages/beangulp-camt" },
     { name = "beangulp-mt940", editable = "packages/beangulp-mt940" },
     { name = "beangulp-stripe", editable = "packages/beangulp-stripe" },
     { name = "beangulp-wise", extras = ["sca"], editable = "packages/beangulp-wise" },

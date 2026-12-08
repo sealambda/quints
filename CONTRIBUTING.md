@@ -236,7 +236,7 @@ write a page that only works for a company that never changed.
 
 ## Releases
 
-All six distributions go to PyPI: `quints` and the five `beangulp-*` /
+All seven distributions go to PyPI: `quints` and the six `beangulp-*` /
 `beanprice-*` building blocks. A tag that does not bump a building block
 skips its version, which PyPI already has. To cut a release, bump `version` in
 `packages/quints/pyproject.toml`, then push a matching tag:

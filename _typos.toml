@@ -52,6 +52,8 @@ entitiy = "entitiy"
 methd = "methd"
 # OpenType axis tag (font width).
 wdth = "wdth"
+# ISO 20022 element (camt.053: an account id that is not an IBAN).
+othr = "othr"
 
 [files]
 # The published eCH schemas, kept as issued (German and French annotations).
