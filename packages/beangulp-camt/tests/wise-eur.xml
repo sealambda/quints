@@ -1,0 +1,122 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Synthetic. Laid out as Wise exports camt.053.001.10: newest entry first. -->
+<Document xmlns="urn:iso:std:iso:20022:tech:xsd:camt.053.001.10">
+    <BkToCstmrStmt>
+        <GrpHdr>
+            <MsgId>10000001-1700000000000</MsgId>
+            <CreDtTm>2026-08-03T09:15:02.123456789Z</CreDtTm>
+        </GrpHdr>
+        <Stmt>
+            <Id>10000001-100000001-1700000000000</Id>
+            <CreDtTm>2026-08-03T09:15:02.123456789Z</CreDtTm>
+            <FrToDt>
+                <FrDtTm>2026-07-01T00:00:00+02:00</FrDtTm>
+                <ToDtTm>2026-08-01T00:00:00+02:00</ToDtTm>
+            </FrToDt>
+            <Acct>
+                <Id>
+                    <IBAN>BE68539007547034</IBAN>
+                </Id>
+                <Ccy>EUR</Ccy>
+                <Ownr>
+                    <Nm>Test GmbH</Nm>
+                </Ownr>
+                <Svcr>
+                    <FinInstnId>
+                        <Nm>Wise Payments Ltd.</Nm>
+                    </FinInstnId>
+                </Svcr>
+            </Acct>
+            <Bal>
+                <Tp><CdOrPrtry><Cd>CLBD</Cd></CdOrPrtry></Tp>
+                <Amt Ccy="EUR">1295.26</Amt>
+                <CdtDbtInd>CRDT</CdtDbtInd>
+                <Dt><DtTm>2026-08-01T00:00:00+02:00</DtTm></Dt>
+            </Bal>
+            <Bal>
+                <Tp><CdOrPrtry><Cd>OPBD</Cd></CdOrPrtry></Tp>
+                <Amt Ccy="EUR">1000.00</Amt>
+                <CdtDbtInd>CRDT</CdtDbtInd>
+                <Dt><DtTm>2026-07-01T00:00:00+02:00</DtTm></Dt>
+            </Bal>
+            <!-- A direct debit. -->
+            <Ntry>
+                <NtryRef>MANDATE-0001</NtryRef>
+                <Amt Ccy="EUR">30.00</Amt>
+                <CdtDbtInd>DBIT</CdtDbtInd>
+                <Sts><Cd>BOOK</Cd></Sts>
+                <BookgDt><DtTm>2026-07-20T06:00:00.123456+02:00</DtTm></BookgDt>
+                <BkTxCd><Prtry><Cd>DIRECT_DEBIT-3000005</Cd></Prtry></BkTxCd>
+                <AddtlNtryInf>Paid to Example Utilities S.A.</AddtlNtryInf>
+            </Ntry>
+            <!-- A card hold released in part: two entries, one id. -->
+            <Ntry>
+                <Amt Ccy="EUR">68.56</Amt>
+                <CdtDbtInd>CRDT</CdtDbtInd>
+                <Sts><Cd>BOOK</Cd></Sts>
+                <BookgDt><DtTm>2026-07-12T23:28:35.5+02:00</DtTm></BookgDt>
+                <BkTxCd><Prtry><Cd>CARD-1000004</Cd></Prtry></BkTxCd>
+                <AddtlNtryInf>Card transaction of 51.44 EUR issued by Fuel Station VALENCIA</AddtlNtryInf>
+            </Ntry>
+            <Ntry>
+                <Amt Ccy="EUR">120.00</Amt>
+                <CdtDbtInd>DBIT</CdtDbtInd>
+                <Sts><Cd>BOOK</Cd></Sts>
+                <BookgDt><DtTm>2026-07-12T23:26:50.25+02:00</DtTm></BookgDt>
+                <BkTxCd><Prtry><Cd>CARD-1000004</Cd></Prtry></BkTxCd>
+                <AddtlNtryInf>Card transaction of 51.44 EUR issued by Fuel Station VALENCIA</AddtlNtryInf>
+            </Ntry>
+            <!-- An outgoing transfer: the only kind that names its party. -->
+            <Ntry>
+                <NtryRef>F260701</NtryRef>
+                <Amt Ccy="EUR">500.00</Amt>
+                <CdtDbtInd>DBIT</CdtDbtInd>
+                <Sts><Cd>BOOK</Cd></Sts>
+                <BookgDt><DtTm>2026-07-08T10:00:00.000001+02:00</DtTm></BookgDt>
+                <BkTxCd><Prtry><Cd>TRANSFER-2000003</Cd></Prtry></BkTxCd>
+                <NtryDtls>
+                    <TxDtls>
+                        <RltdPties>
+                            <Cdtr><Pty><Nm>Jane Roe</Nm></Pty></Cdtr>
+                            <CdtrAcct><Id><Othr><Id>ES9121000418450200051332</Id></Othr></Id></CdtrAcct>
+                        </RltdPties>
+                    </TxDtls>
+                </NtryDtls>
+                <AddtlNtryInf>Sent money to Jane Roe</AddtlNtryInf>
+            </Ntry>
+            <!-- An incoming transfer: the sender and the reference only in the text. -->
+            <Ntry>
+                <NtryRef>ACM202606</NtryRef>
+                <Amt Ccy="EUR">878.48</Amt>
+                <CdtDbtInd>CRDT</CdtDbtInd>
+                <Sts><Cd>BOOK</Cd></Sts>
+                <BookgDt><DtTm>2026-07-06T14:02:11.000002+02:00</DtTm></BookgDt>
+                <BkTxCd><Prtry><Cd>TRANSFER-2000002</Cd></Prtry></BkTxCd>
+                <AddtlNtryInf>Received money from Acme OU with reference ACM202606</AddtlNtryInf>
+            </Ntry>
+            <!-- A card payment in another currency, and its fee as its own entry. -->
+            <Ntry>
+                <Amt Ccy="EUR">0.02</Amt>
+                <CdtDbtInd>DBIT</CdtDbtInd>
+                <Sts><Cd>BOOK</Cd></Sts>
+                <BookgDt><DtTm>2026-07-03T09:12:41.000004+02:00</DtTm></BookgDt>
+                <BkTxCd><Prtry><Cd>FEE-CARD-1000001</Cd></Prtry></BkTxCd>
+                <AddtlNtryInf>Wise Charges for: CARD-1000001</AddtlNtryInf>
+            </Ntry>
+            <Ntry>
+                <Amt Ccy="EUR">1.76</Amt>
+                <CdtDbtInd>DBIT</CdtDbtInd>
+                <Sts><Cd>BOOK</Cd></Sts>
+                <BookgDt><DtTm>2026-07-03T09:12:41.000003+02:00</DtTm></BookgDt>
+                <BkTxCd><Prtry><Cd>CARD-1000001</Cd></Prtry></BkTxCd>
+                <AmtDtls>
+                    <TxAmt>
+                        <Amt Ccy="EUR">1.76</Amt>
+                        <CcyXchg><SrcCcy>EUR</SrcCcy><TrgtCcy>USD</TrgtCcy><UnitCcy>EUR</UnitCcy><XchgRate>1.13636</XchgRate></CcyXchg>
+                    </TxAmt>
+                </AmtDtls>
+                <AddtlNtryInf>Card transaction of 2.00 USD issued by Cloudflare SAN FRANCISCO (fee: 0.02 EUR)</AddtlNtryInf>
+            </Ntry>
+        </Stmt>
+    </BkToCstmrStmt>
+</Document>

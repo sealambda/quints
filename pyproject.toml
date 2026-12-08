@@ -5,6 +5,7 @@ version = "0"
 requires-python = ">=3.11"
 dependencies = [
     "quints[lsp]",
+    "beangulp-camt",
     "beangulp-mt940",
     "beangulp-stripe",
     "beangulp-wise[sca]",
@@ -44,6 +45,7 @@ members = ["packages/*"]
 
 [tool.uv.sources]
 quints = { workspace = true }
+beangulp-camt = { workspace = true }
 beangulp-mt940 = { workspace = true }
 beangulp-stripe = { workspace = true }
 beangulp-wise = { workspace = true }
@@ -59,6 +61,7 @@ line-length = 100
 target-version = "py311"
 src = [
     "packages/quints/src",
+    "packages/beangulp-camt/src",
     "packages/beangulp-mt940/src",
     "packages/beangulp-stripe/src",
     "packages/beangulp-wise/src",
@@ -115,6 +118,7 @@ ignore_names = ["cls"]  # pydantic @field_validator signature
 [tool.importlinter]
 root_packages = [
     "quints",
+    "beangulp_camt",
     "beangulp_mt940",
     "beangulp_stripe",
     "beangulp_wise",
@@ -140,12 +144,12 @@ layers = [
 [[tool.importlinter.contracts]]
 name = "standalone importers stay standalone"
 type = "independence"
-modules = ["beangulp_mt940", "beangulp_stripe", "beangulp_wise", "beangulp_yapeal", "beanprice_bazg"]
+modules = ["beangulp_camt", "beangulp_mt940", "beangulp_stripe", "beangulp_wise", "beangulp_yapeal", "beanprice_bazg"]
 
 [[tool.importlinter.contracts]]
 name = "building blocks never depend on quints"
 type = "forbidden"
-source_modules = ["beangulp_mt940", "beangulp_stripe", "beangulp_wise", "beangulp_yapeal", "beanprice_bazg"]
+source_modules = ["beangulp_camt", "beangulp_mt940", "beangulp_stripe", "beangulp_wise", "beangulp_yapeal", "beanprice_bazg"]
 forbidden_modules = ["quints"]
 
 # Modules sharing a layer (":") may import each other, but never in a cycle.

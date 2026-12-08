@@ -1,0 +1,119 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Synthetic. Laid out as UBS Switzerland delivers camt.053.001.08 (SPS 2.3). -->
+<Document xmlns="urn:iso:std:iso:20022:tech:xsd:camt.053.001.08">
+  <BkToCstmrStmt>
+    <GrpHdr>
+      <MsgId>TESTMSG000000001</MsgId>
+      <CreDtTm>2026-01-05T18:45:27+01:00</CreDtTm>
+      <MsgPgntn><PgNb>1</PgNb><LastPgInd>true</LastPgInd></MsgPgntn>
+      <AddtlInf>SPS/2.3</AddtlInf>
+    </GrpHdr>
+    <Stmt>
+      <Id>TESTMSG000000001</Id>
+      <ElctrncSeqNb>3</ElctrncSeqNb>
+      <CreDtTm>2026-01-05T18:45:27+01:00</CreDtTm>
+      <FrToDt><FrDtTm>2026-01-05T00:00:00+01:00</FrDtTm><ToDtTm>2026-01-05T23:59:59+01:00</ToDtTm></FrToDt>
+      <Acct>
+        <Id><IBAN>CH9300762011623852957</IBAN></Id>
+        <Ccy>CHF</Ccy>
+        <Ownr><Nm>Test GmbH</Nm></Ownr>
+        <Svcr><FinInstnId><BICFI>UBSWCHZH80A</BICFI><Nm>UBS Switzerland AG</Nm></FinInstnId></Svcr>
+      </Acct>
+      <Bal><Tp><CdOrPrtry><Cd>OPBD</Cd></CdOrPrtry></Tp><Amt Ccy="CHF">1000.00</Amt><CdtDbtInd>CRDT</CdtDbtInd><Dt><Dt>2026-01-05</Dt></Dt></Bal>
+      <Bal><Tp><CdOrPrtry><Cd>CLBD</Cd></CdOrPrtry></Tp><Amt Ccy="CHF">1244.50</Amt><CdtDbtInd>CRDT</CdtDbtInd><Dt><Dt>2026-01-05</Dt></Dt></Bal>
+      <Bal><Tp><CdOrPrtry><Cd>CLAV</Cd></CdOrPrtry></Tp><Amt Ccy="CHF">1244.50</Amt><CdtDbtInd>CRDT</CdtDbtInd><Dt><Dt>2026-01-05</Dt></Dt></Bal>
+
+      <!-- A card payment: no related parties, the merchant only in the booking text. -->
+      <Ntry>
+        <Amt Ccy="CHF">25.50</Amt><CdtDbtInd>DBIT</CdtDbtInd><Sts><Cd>BOOK</Cd></Sts>
+        <BookgDt><Dt>2026-01-05</Dt></BookgDt><ValDt><Dt>2026-01-03</Dt></ValDt>
+        <AcctSvcrRef>9930005BN0000001</AcctSvcrRef>
+        <BkTxCd><Domn><Cd>PMNT</Cd><Fmly><Cd>CCRD</Cd><SubFmlyCd>POSD</SubFmlyCd></Fmly></Domn><Prtry><Cd>DE1</Cd></Prtry></BkTxCd>
+        <NtryDtls><TxDtls>
+          <Refs><AcctSvcrRef>9930005BN0000001</AcctSvcrRef></Refs>
+          <Amt Ccy="CHF">25.50</Amt><CdtDbtInd>DBIT</CdtDbtInd>
+          <AddtlTxInf>Debit card payment // 4397XXXXXXXX0000 03/29 // ACME Hosting Inc</AddtlTxInf>
+        </TxDtls></NtryDtls>
+        <AddtlNtryInf>Debit card payment // 4397XXXXXXXX0000 03/29 // ACME Hosting Inc</AddtlNtryInf>
+      </Ntry>
+
+      <!-- A QR-bill credit: the debtor is named, the QR reference is structured. -->
+      <Ntry>
+        <Amt Ccy="CHF">200.00</Amt><CdtDbtInd>CRDT</CdtDbtInd><Sts><Cd>BOOK</Cd></Sts>
+        <BookgDt><Dt>2026-01-05</Dt></BookgDt><ValDt><Dt>2026-01-05</Dt></ValDt>
+        <AcctSvcrRef>9930005TO0000002</AcctSvcrRef>
+        <BkTxCd><Domn><Cd>PMNT</Cd><Fmly><Cd>RCDT</Cd><SubFmlyCd>AUTT</SubFmlyCd></Fmly></Domn><Prtry><Cd>Z04</Cd></Prtry></BkTxCd>
+        <NtryDtls><TxDtls>
+          <Refs><AcctSvcrRef>9930005TO0000002</AcctSvcrRef></Refs>
+          <Amt Ccy="CHF">200.00</Amt><CdtDbtInd>CRDT</CdtDbtInd>
+          <RltdPties><Dbtr><Pty><Nm>Client AG</Nm></Pty></Dbtr></RltdPties>
+          <RmtInf><Strd>
+            <CdtrRefInf><Tp><CdOrPrtry><Prtry>QRR</Prtry></CdOrPrtry></Tp><Ref>000000102593170000002026011</Ref></CdtrRefInf>
+            <AddtlRmtInf>January retainer</AddtlRmtInf>
+          </Strd></RmtInf>
+          <AddtlTxInf>Credit</AddtlTxInf>
+        </TxDtls></NtryDtls>
+        <AddtlNtryInf>Credit</AddtlNtryInf>
+      </Ntry>
+
+      <!-- A collective credit with its two payments: split, each can clear its invoice. -->
+      <Ntry>
+        <Amt Ccy="CHF">300.00</Amt><CdtDbtInd>CRDT</CdtDbtInd><Sts><Cd>BOOK</Cd></Sts>
+        <BookgDt><Dt>2026-01-05</Dt></BookgDt><ValDt><Dt>2026-01-05</Dt></ValDt>
+        <AcctSvcrRef>9930005PH0000003</AcctSvcrRef>
+        <BkTxCd><Domn><Cd>PMNT</Cd><Fmly><Cd>RCDT</Cd><SubFmlyCd>VCOM</SubFmlyCd></Fmly></Domn><Prtry><Cd>Z58</Cd></Prtry></BkTxCd>
+        <NtryDtls>
+          <Btch><NbOfTxs>2</NbOfTxs></Btch>
+          <TxDtls>
+            <Refs><AcctSvcrRef>9930005DO0000031</AcctSvcrRef></Refs>
+            <Amt Ccy="CHF">100.00</Amt><CdtDbtInd>CRDT</CdtDbtInd>
+            <RltdPties><Dbtr><Pty><Nm>Client AG</Nm></Pty></Dbtr></RltdPties>
+            <RmtInf><Strd><CdtrRefInf><Tp><CdOrPrtry><Cd>SCOR</Cd></CdOrPrtry></Tp><Ref>RF57ACME202602</Ref></CdtrRefInf></Strd></RmtInf>
+          </TxDtls>
+          <TxDtls>
+            <Refs><AcctSvcrRef>9930005DO0000032</AcctSvcrRef></Refs>
+            <Amt Ccy="CHF">200.00</Amt><CdtDbtInd>CRDT</CdtDbtInd>
+            <RltdPties><Dbtr><Pty><Nm>Beta SA</Nm></Pty></Dbtr></RltdPties>
+            <RmtInf><Ustrd>Invoice BETA202603</Ustrd><Ustrd>thank you</Ustrd></RmtInf>
+          </TxDtls>
+        </NtryDtls>
+        <AddtlNtryInf>Collective credit</AddtlNtryInf>
+      </Ntry>
+
+      <!-- A collective order whose payments the bank does not list: booked whole. -->
+      <Ntry>
+        <Amt Ccy="CHF">80</Amt><CdtDbtInd>DBIT</CdtDbtInd><Sts><Cd>BOOK</Cd></Sts>
+        <BookgDt><Dt>2026-01-05</Dt></BookgDt><ValDt><Dt>2026-01-05</Dt></ValDt>
+        <AcctSvcrRef>9930005TO0000004</AcctSvcrRef>
+        <NtryDtls><Btch><NbOfTxs>8</NbOfTxs><TtlAmt Ccy="CHF">80</TtlAmt><CdtDbtInd>DBIT</CdtDbtInd></Btch></NtryDtls>
+        <AddtlNtryInf>Order</AddtlNtryInf>
+      </Ntry>
+
+      <!-- A payment to a supplier: the creditor and its account are named. -->
+      <Ntry>
+        <Amt Ccy="CHF">150.00</Amt><CdtDbtInd>DBIT</CdtDbtInd><Sts><Cd>BOOK</Cd></Sts>
+        <BookgDt><Dt>2026-01-05</Dt></BookgDt><ValDt><Dt>2026-01-05</Dt></ValDt>
+        <AcctSvcrRef>9930005TO0000005</AcctSvcrRef>
+        <NtryDtls><TxDtls>
+          <Refs><AcctSvcrRef>9930005TO0000005</AcctSvcrRef><EndToEndId>NOTPROVIDED</EndToEndId></Refs>
+          <Amt Ccy="CHF">150.00</Amt><CdtDbtInd>DBIT</CdtDbtInd>
+          <RltdPties>
+            <Cdtr><Pty><Nm>Supplier GmbH</Nm></Pty></Cdtr>
+            <CdtrAcct><Id><IBAN>CH5604835012345678009</IBAN></Id></CdtrAcct>
+          </RltdPties>
+          <RmtInf><Ustrd>Invoice 4711</Ustrd></RmtInf>
+          <AddtlTxInf>e-banking order</AddtlTxInf>
+        </TxDtls></NtryDtls>
+        <AddtlNtryInf>e-banking order</AddtlNtryInf>
+      </Ntry>
+
+      <!-- Noise: nothing moved. -->
+      <Ntry>
+        <Amt Ccy="CHF">0.00</Amt><CdtDbtInd>DBIT</CdtDbtInd><Sts><Cd>BOOK</Cd></Sts>
+        <BookgDt><Dt>2026-01-05</Dt></BookgDt>
+        <AcctSvcrRef>AM01005HJ0000006</AcctSvcrRef>
+        <AddtlNtryInf>Balance closing of service prices</AddtlNtryInf>
+      </Ntry>
+    </Stmt>
+  </BkToCstmrStmt>
+</Document>
