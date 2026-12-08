@@ -21,7 +21,7 @@ to them or their Treuhänder.
 needs. For example:
 
 ```bash
-quints import ubs <statement.mt940>
+quints import ubs <statement.xml>
 quints import wise --fetch --from <date> --to <date>
 ```
 

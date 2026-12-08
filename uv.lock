@@ -2147,6 +2147,7 @@ source = { editable = "packages/quints" }
 dependencies = [
     { name = "babel" },
     { name = "beancount" },
+    { name = "beangulp-camt" },
     { name = "beangulp-mt940" },
     { name = "beangulp-stripe" },
     { name = "beangulp-wise", extra = ["sca"] },
@@ -2178,6 +2179,7 @@ dev = [
 requires-dist = [
     { name = "babel", specifier = ">=2.13" },
     { name = "beancount", specifier = ">=3.2.0" },
+    { name = "beangulp-camt", editable = "packages/beangulp-camt" },
     { name = "beangulp-mt940", editable = "packages/beangulp-mt940" },
     { name = "beangulp-stripe", editable = "packages/beangulp-stripe" },
     { name = "beangulp-wise", extras = ["sca"], editable = "packages/beangulp-wise" },

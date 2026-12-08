@@ -21,6 +21,9 @@ evidenced by the ``stripe_id:`` reference on the draft, so no payment receipt
 is needed. Stripe does not reliably link an invoice to the balance transaction
 that settles it, so the pairing is correlated and ties are refused.
 
+UBS statements are read as camt.053 (one file per day) or MT940, Wise's as
+the API's JSON or as the camt.053 files Wise offers for download.
+
 Wise statements are fetched through the SCA-capable client in
 ``beangulp_wise`` and saved as JSON next to the drafts — every import stays
 auditable and replayable offline. Credentials come from ``.env``:
@@ -45,6 +48,8 @@ from beancount.core import data
 from beancount.core.amount import Amount
 from beancount.parser import printer
 
+from beangulp_camt import Importer as CamtImporter
+from beangulp_camt import WiseImporter as WiseCamtImporter
 from beangulp_mt940 import Importer as Mt940Importer
 from beangulp_stripe import (
     CHARGE_TYPES,
@@ -102,6 +107,18 @@ def ubs_importer(cfg: config.Config | None = None) -> Mt940Importer:
     )
 
 
+def ubs_camt_importer(cfg: config.Config | None = None) -> CamtImporter:
+    """The UBS account from camt.053, under the key its MT940 drafts carry."""
+    s = _require((cfg or config.get()).import_ubs, "ubs", "iban")
+    return CamtImporter(
+        s.account,
+        iban=s.iban,
+        currency=s.currency,
+        meta_key="ubs_ref",
+        payee_rules=s.rules,
+    )
+
+
 def yapeal_importer(cfg: config.Config | None = None) -> YapealImporter:
     s = _require((cfg or config.get()).import_yapeal, "yapeal")
     return YapealImporter(
@@ -116,6 +133,18 @@ def yapeal_importer(cfg: config.Config | None = None) -> YapealImporter:
 def wise_importer(cfg: config.Config | None = None) -> WiseImporter:
     s = _require((cfg or config.get()).import_wise, "wise")
     return WiseImporter(
+        s.account_map,
+        fees_account=s.fees_account,
+        holder=s.holder,
+        meta_key="wise_id",
+        payee_rules=s.rules,
+    )
+
+
+def wise_camt_importer(cfg: config.Config | None = None) -> WiseCamtImporter:
+    """The Wise balances from the camt.053 download, drafted as the JSON is."""
+    s = _require((cfg or config.get()).import_wise, "wise")
+    return WiseCamtImporter(
         s.account_map,
         fees_account=s.fees_account,
         holder=s.holder,
@@ -619,24 +648,58 @@ def run_yapeal(
     return result
 
 
+def _as_one_statement(entries: Sequence[data.Directive], ref_key: str) -> list[data.Directive]:
+    """Several files of one account, read as one statement.
+
+    A booking two files carry (a day downloaded twice, an MT940 that overlaps
+    the daily camt.053) is drafted once, and only the latest closing balance
+    is asserted: a balance per day is noise once the last one holds.
+    """
+    seen: set[str] = set()
+    txns: list[data.Transaction] = []
+    latest: dict[str, data.Balance] = {}
+    for entry in entries:
+        if isinstance(entry, data.Balance):
+            if entry.account not in latest or entry.date >= latest[entry.account].date:
+                latest[entry.account] = entry
+        elif isinstance(entry, data.Transaction):
+            ref = entry.meta.get(ref_key)
+            if isinstance(ref, str):
+                if ref in seen:
+                    continue
+                seen.add(ref)
+            txns.append(entry)
+    return [*sorted(txns, key=lambda t: t.date), *latest.values()]
+
+
 def run_ubs(
-    statement: Path,
+    statements: Path | Sequence[Path],
     ledger_path: Path,
     out_dir: Path = DEFAULT_STAGING,
     cfg: config.Config | None = None,
 ) -> ImportResult:
+    """Draft the UBS account from camt.053 (one file per day) or MT940 statements."""
     cfg = cfg or config.get()
-    importer = ubs_importer(cfg)
     ubs = _require(cfg.import_ubs, "ubs", "iban")
-    if not importer.identify(str(statement)):
-        raise ValueError(f"{statement} is not an MT940 statement for {ubs.iban}")
+    paths = [statements] if isinstance(statements, Path) else list(statements)
+    importers = (ubs_camt_importer(cfg), ubs_importer(cfg))
+    chosen: list[tuple[Path, CamtImporter | Mt940Importer]] = []
+    for statement in paths:
+        importer = next((i for i in importers if i.identify(str(statement))), None)
+        if importer is None:
+            raise ValueError(f"{statement} is not a camt.053 or MT940 statement for {ubs.iban}")
+        chosen.append((statement, importer))
 
     existing, problems = ledger.load(ledger_path)
-    total = len(importer.extract(str(statement), existing=[]))
-    extracted = importer.extract(str(statement), existing=existing)
+    raw: data.Directives = []  # without ledger dedup, to count reference skips
+    deduped: data.Directives = []
+    for statement, importer in chosen:
+        raw += importer.extract(str(statement), existing=[])
+        deduped += importer.extract(str(statement), existing=existing)
 
-    result = ImportResult(source=str(statement), violations=problems)
-    result.skipped_ref = total - len(extracted)
+    result = ImportResult(source=", ".join(str(s) for s in paths), violations=problems)
+    result.skipped_ref = _txn_count(raw) - _txn_count(deduped)
+    extracted = _as_one_statement(deduped, "ubs_ref")
     _split(result, extracted, _cash_pool(existing, {ubs.account}))
     match_receivables(result, existing, cfg)
     match_payables(result, existing, cfg)
@@ -652,19 +715,22 @@ def run_wise(
     cfg: config.Config | None = None,
 ) -> ImportResult:
     cfg = cfg or config.get()
-    importer = wise_importer(cfg)
     wise = _require(cfg.import_wise, "wise")
+    importers = (wise_importer(cfg), wise_camt_importer(cfg))
+    chosen: list[tuple[Path, WiseImporter | WiseCamtImporter]] = []
     for statement in statements:
-        if not importer.identify(str(statement)):
+        importer = next((i for i in importers if i.identify(str(statement))), None)
+        if importer is None:
             raise ValueError(
-                f"{statement} is not a Wise balance statement for {wise.holder} "
-                f"in {sorted(wise.account_map)}"
+                f"{statement} is not a Wise balance statement (the API's JSON or a "
+                f"camt.053 file) for {wise.holder} in {sorted(wise.account_map)}"
             )
+        chosen.append((statement, importer))
 
     existing, problems = ledger.load(ledger_path)
     raw: data.Directives = []  # without ledger dedup, to count reference skips
     deduped: data.Directives = []
-    for statement in statements:
+    for statement, importer in chosen:
         raw += importer.extract(str(statement), existing=[])
         deduped += importer.extract(str(statement), existing=existing)
 

@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Sample. One day of the UBS account as camt.053.001.08; the same two bookings close ubs-2026.mt940. -->
+<Document xmlns="urn:iso:std:iso:20022:tech:xsd:camt.053.001.08">
+  <BkToCstmrStmt>
+    <GrpHdr>
+      <MsgId>SAMPLE0000000185</MsgId>
+      <CreDtTm>2026-07-03T18:45:27+02:00</CreDtTm>
+      <MsgPgntn><PgNb>1</PgNb><LastPgInd>true</LastPgInd></MsgPgntn>
+      <AddtlInf>SPS/2.3</AddtlInf>
+    </GrpHdr>
+    <Stmt>
+      <Id>SAMPLE0000000185</Id>
+      <ElctrncSeqNb>185</ElctrncSeqNb>
+      <CreDtTm>2026-07-03T18:45:27+02:00</CreDtTm>
+      <FrToDt><FrDtTm>2026-07-03T00:00:00+02:00</FrDtTm><ToDtTm>2026-07-03T23:59:59+02:00</ToDtTm></FrToDt>
+      <Acct>
+        <Id><IBAN>CH9300762011623852957</IBAN></Id>
+        <Ccy>CHF</Ccy>
+        <Ownr><Nm>Example GmbH</Nm></Ownr>
+        <Svcr><FinInstnId><BICFI>UBSWCHZH80A</BICFI><Nm>UBS Switzerland AG</Nm></FinInstnId></Svcr>
+      </Acct>
+      <Bal><Tp><CdOrPrtry><Cd>OPBD</Cd></CdOrPrtry></Tp><Amt Ccy="CHF">30468.96</Amt><CdtDbtInd>CRDT</CdtDbtInd><Dt><Dt>2026-07-03</Dt></Dt></Bal>
+      <Bal><Tp><CdOrPrtry><Cd>CLBD</Cd></CdOrPrtry></Tp><Amt Ccy="CHF">30407.14</Amt><CdtDbtInd>CRDT</CdtDbtInd><Dt><Dt>2026-07-03</Dt></Dt></Bal>
+      <Ntry>
+        <Amt Ccy="CHF">7.34</Amt><CdtDbtInd>DBIT</CdtDbtInd><Sts><Cd>BOOK</Cd></Sts>
+        <BookgDt><Dt>2026-07-03</Dt></BookgDt><ValDt><Dt>2026-07-01</Dt></ValDt>
+        <AcctSvcrRef>9930684BN1183885</AcctSvcrRef>
+        <BkTxCd><Domn><Cd>PMNT</Cd><Fmly><Cd>CCRD</Cd><SubFmlyCd>POSD</SubFmlyCd></Fmly></Domn><Prtry><Cd>DE1</Cd></Prtry></BkTxCd>
+        <NtryDtls><TxDtls>
+          <Refs><AcctSvcrRef>9930684BN1183885</AcctSvcrRef></Refs>
+          <Amt Ccy="CHF">7.34</Amt><CdtDbtInd>DBIT</CdtDbtInd>
+          <AddtlTxInf>Debit card payment // 0000XXXXXXXX0000 03/29 // GOOGLE *SVCSmuster.</AddtlTxInf>
+        </TxDtls></NtryDtls>
+        <AddtlNtryInf>Debit card payment // 0000XXXXXXXX0000 03/29 // GOOGLE *SVCSmuster.</AddtlNtryInf>
+      </Ntry>
+      <Ntry>
+        <Amt Ccy="CHF">54.48</Amt><CdtDbtInd>DBIT</CdtDbtInd><Sts><Cd>BOOK</Cd></Sts>
+        <BookgDt><Dt>2026-07-03</Dt></BookgDt><ValDt><Dt>2026-07-01</Dt></ValDt>
+        <AcctSvcrRef>9930684BN1091558</AcctSvcrRef>
+        <BkTxCd><Domn><Cd>PMNT</Cd><Fmly><Cd>CCRD</Cd><SubFmlyCd>POSD</SubFmlyCd></Fmly></Domn><Prtry><Cd>DE1</Cd></Prtry></BkTxCd>
+        <NtryDtls><TxDtls>
+          <Refs><AcctSvcrRef>9930684BN1091558</AcctSvcrRef></Refs>
+          <Amt Ccy="CHF">54.48</Amt><CdtDbtInd>DBIT</CdtDbtInd>
+          <AddtlTxInf>Debit card payment // 0000XXXXXXXX0000 03/29 // Google Workspace muster</AddtlTxInf>
+        </TxDtls></NtryDtls>
+        <AddtlNtryInf>Debit card payment // 0000XXXXXXXX0000 03/29 // Google Workspace muster</AddtlNtryInf>
+      </Ntry>
+    </Stmt>
+  </BkToCstmrStmt>
+</Document>

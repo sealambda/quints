@@ -993,11 +993,11 @@ def _import_section(importer: str, answers: Answers) -> str:
         d = config.UbsImport()
         return "\n".join(
             [
-                "# MT940 statements → staging/. '*' = booked as drafted, '!' = still",
+                "# UBS statements → staging/. '*' = booked as drafted, '!' = still",
                 "# needs a VAT decision + linked document before it reaches your books.",
                 "[import.ubs]",
                 f'account = "{_sub(d.account, c)}"',
-                'iban = "CH9300762011623852957"   # your IBAN, as in the MT940 :25: field',
+                'iban = "CH9300762011623852957"   # your IBAN, as the statement names it',
                 "rules = [",
                 f'    [\'\\bacme\\b\', "{_sub("Assets:CH:GmbH:Receivable:Trade", c)}", "*"],',
                 "]",
@@ -1063,8 +1063,8 @@ def _import_section(importer: str, answers: Answers) -> str:
 # so an agent can run the roster without probing quints.toml or .env.
 _IMPORTER_USAGE = {
     "ubs": (
-        "`quints import ubs <statement.mt940>` — the MT940 export from UBS "
-        "e-banking; no credentials."
+        "`quints import ubs <statement> …` — the camt.053 files (`.xml`, one "
+        "per day) or the MT940 export from UBS e-banking; no credentials."
     ),
     "yapeal": (
         "`quints import yapeal <statement.csv>` — the CSV export from Yapeal "
@@ -1073,7 +1073,9 @@ _IMPORTER_USAGE = {
     "wise": (
         "`quints import wise --fetch --from <date> --to <date>` — needs "
         "`QUINTS_WISE_API_TOKEN` in `.env` (plus `QUINTS_WISE_PRIVATE_KEY` for "
-        "SCA-protected profiles; the key pair lives in `.wise/`, git-ignored)."
+        "SCA-protected profiles; the key pair lives in `.wise/`, git-ignored). "
+        "Without a token: `quints import wise <statement.xml> …`, the CAMT.053 "
+        "statements downloaded from Wise."
     ),
     "stripe": (
         "`quints import stripe --fetch --from <date> --to <date>` — needs "
