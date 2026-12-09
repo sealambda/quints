@@ -45,6 +45,7 @@ __all__ = [
     "WiseClient",
     "WiseError",
     "merge_conversions",
+    "merge_conversions_hook",
     "sign_sca_token",
 ]
 
@@ -389,6 +390,30 @@ def merge_conversions(entries: data.Entries, meta_key: str = "wise_id") -> data.
     result = [e for i, e in enumerate(entries) if i not in drop]
     result.extend(merged)
     result.sort(key=lambda e: (e.date, isinstance(e, data.Balance)))
+    return result
+
+
+_Extracted = list[tuple[str, data.Entries, str, object]]  # (file, entries, account, importer)
+
+
+def merge_conversions_hook(
+    extracted: _Extracted, existing: data.Entries | None = None
+) -> _Extracted:
+    """:func:`merge_conversions` for ``beangulp.Ingest(importers, hooks=[…])``.
+
+    The two legs come from two files. The joined transaction is listed under
+    the file of the balance the money left.
+    """
+    legs = [entry for _, entries, _, _ in extracted for entry in entries]
+    merged = merge_conversions(legs)
+    kept = {id(entry) for entry in merged}
+    joined = [entry for entry in merged if id(entry) not in {id(leg) for leg in legs}]
+    result: _Extracted = []
+    for filename, entries, account, importer in extracted:
+        mine = [entry for entry in entries if id(entry) in kept]
+        mine += [entry for entry in joined if entry.meta.get("filename") == filename]
+        mine.sort(key=lambda e: (e.date, isinstance(e, data.Balance)))
+        result.append((filename, mine, account, importer))
     return result
 
 

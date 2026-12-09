@@ -5,10 +5,12 @@ from datetime import date as Date
 from decimal import Decimal
 from pathlib import Path
 
+import beangulp
 import pytest
+from beancount import loader
 from beancount.core import data
 
-from beangulp_wise import Importer, merge_conversions
+from beangulp_wise import Importer, merge_conversions, merge_conversions_hook
 
 HERE = Path(__file__).parent
 EUR = str(HERE / "fixture-eur.json")
@@ -99,6 +101,27 @@ def test_merge_conversions_joins_legs_with_priced_incoming_leg():
 
     # both balance assertions survive the merge
     assert sum(isinstance(e, data.Balance) for e in merged) == 2
+
+
+def test_beangulp_joins_a_conversion_across_two_files(tmp_path: Path):
+    ingest = beangulp.Ingest([_importer()], hooks=[merge_conversions_hook])
+    out = tmp_path / "drafts.beancount"
+    ingest.cli.main(args=["extract", EUR, USD, "-o", str(out)], standalone_mode=False)
+
+    sections = out.read_text().split("**** ")[1:]  # one per file, headed by its path
+    assert [s.count('wise_id: "CONVERSION-3000003"') for s in sections] == [1, 0]
+    assert sections[0].startswith(EUR)  # where the money left
+    conversion = next(
+        e
+        for e in loader.load_file(str(out))[0]
+        if isinstance(e, data.Transaction) and e.meta.get("wise_id") == "CONVERSION-3000003"
+    )
+    assert [p.account for p in conversion.postings] == [
+        "Assets:Wise:EUR",
+        "Assets:Wise:USD",
+        "Expenses:Fees",
+    ]
+    assert sum(isinstance(e, data.Balance) for e in loader.load_file(str(out))[0]) == 2
 
 
 def test_merge_leaves_unpaired_leg_for_review():
