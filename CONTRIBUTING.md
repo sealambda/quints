@@ -43,14 +43,19 @@ calls one command that you can run on a fresh clone:
 
 | CI job                      | Command                                                    |
 | --------------------------- | ---------------------------------------------------------- |
-| Static checks               | `uv sync --all-packages && make static`                    |
-| Tests (Python 3.11 to 3.14) | `uv sync --all-packages && make test`                      |
+| Static checks               | `uv sync --locked --all-packages && make static`           |
+| Tests (Python 3.11 to 3.14) | `uv sync --locked --all-packages && make test`             |
+| Dependency audit            | `make audit` (needs the network)                           |
 | PDF/A and PDF/UA validation | `make pdfcheck` (needs Docker)                             |
 | Build distributions         | `uv build --all-packages`                                  |
 | Check action on scaffolded books | `uv build --all-packages`, then `quints init` from the built wheel and `quints check --output-format github` (the `action` job) |
 | nix flake check             | `nix flake check`                                          |
 | markdownlint and lychee     | `nix develop -c make docs-lint`                            |
-| Docs: build the site        | `uv run --only-group docs zensical build --clean --strict` |
+| Docs: build the site        | `uv run --locked --only-group docs zensical build --clean --strict` |
+
+`--locked` fails the job when `uv.lock` no longer matches the `pyproject.toml`
+files: run `uv lock` and commit the result. `make audit` asks OSV for known
+vulnerabilities in what `uv.lock` pins.
 
 The flake check needs Nix. The markdownlint row needs it only for
 markdownlint-cli2 and lychee: with both on your `PATH`, drop `nix develop -c`.
@@ -240,16 +245,23 @@ write a page that only works for a company that never changed.
 All seven distributions go to PyPI: `quints` and the six `beangulp-*` /
 `beanprice-*` building blocks. A tag that does not bump a building block
 skips its version, which PyPI already has. To cut a release, bump `version` in
-`packages/quints/pyproject.toml`, then push a matching tag:
+`packages/quints/pyproject.toml` and in every package that changed, then push
+a matching tag:
 
 ```bash
+make release-check   # every changed package is bumped, the version is new
 git tag v0.1.0 && git push origin v0.1.0
 ```
 
-`.github/workflows/publish.yaml` runs the quality gate, builds the
-distributions, and publishes each one via PyPI trusted publishing (OIDC, no
-token). Then it signs them with Sigstore and attaches them to the GitHub
-release. The job creates the release if it is missing.
+`.github/workflows/publish.yaml` runs the same guard and the quality gate,
+builds the distributions, and publishes each one via PyPI trusted publishing
+(OIDC, no token). Then it signs them with Sigstore and attaches them to the
+GitHub release. The job creates the release if it is missing.
+
+Each package publishes from its own `pypi-<package>` environment. An
+environment deploys from `v*` tags only and waits for a maintainer's approval:
+the run pauses at "Review deployments", where one approval covers all seven. A
+ruleset keeps a pushed `v*` tag from being moved or deleted.
 
 If the release job fails, re-run the failed job. It keeps an existing release
 and replaces assets of the same name.

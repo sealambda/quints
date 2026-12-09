@@ -9,7 +9,7 @@ metadata:
 
 # Releasing quints
 
-Six independently-versioned distributions in one uv workspace
+Seven independently-versioned distributions in one uv workspace
 (`packages/*`). One git tag — `vX.Y.Z`, following the **quints** version —
 publishes everything; unchanged packages are no-ops.
 
@@ -38,7 +38,11 @@ publishes everything; unchanged packages are no-ops.
   test ignores that pin, so nothing fails if you forget; the example is just
   stale. The CI guide (`docs/guides/ci.md`) shows a version in its
   examples too: keep it the release's.
-- `uv lock` (records the new workspace versions), then `make check`.
+- `uv lock` (records the new workspace versions), then `make check` and
+  `make release-check`: the second fails on a package that changed since the
+  last tag without a bump. publish.yaml runs it again on the tag, and a
+  pushed `v*` tag can no longer be moved or deleted, so a failure there costs
+  a version number.
 - If CLI output, the scaffold, or the PDFs changed since the last release,
   refresh the visuals: `make media` locally (needs vhs + poppler) or the
   "Media" workflow (`gh workflow run media.yml`), and commit `docs/assets/`.
@@ -56,10 +60,12 @@ publishes everything; unchanged packages are no-ops.
 ## 4. The tag does the rest
 
 `.github/workflows/publish.yaml` on a `v*.*.*` tag: builds every package behind
-`make check`, publishes each to PyPI via trusted publishing (per-package
-`pypi-<package>` environment, `skip-existing: true` so unbumped versions
-no-op), Sigstore-signs the artifacts, and creates a GitHub release with
-**empty** notes.
+the release guard and `make check`, then waits. Each `pypi-<package>`
+environment needs a maintainer's approval: the user approves all seven at
+once under "Review deployments" on the run's page (say so, and wait). It then
+publishes each to PyPI via trusted publishing (`skip-existing: true` so
+unbumped versions no-op), Sigstore-signs the artifacts, and creates a GitHub
+release with **empty** notes.
 
 ## 5. Verify, write notes, smoke-test
 
