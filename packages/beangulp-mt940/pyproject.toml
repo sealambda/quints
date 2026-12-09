@@ -4,13 +4,20 @@ version = "0.2.0"
 description = "beangulp importer for SWIFT MT940 bank statements (UBS et al.): drafts transactions with stable bank references for idempotent re-imports, plus closing-balance assertions"
 readme = "README.md"
 requires-python = ">=3.11"
-license = { text = "GPL-2.0-only" }
+license = "GPL-2.0-only"
+license-files = ["LICENSE"]
+classifiers = ["Typing :: Typed"]
 keywords = ["beancount", "beangulp", "importer", "mt940", "swift", "bank-statement", "ubs"]
 dependencies = [
     "beancount>=3.0",
     "beangulp>=0.2",
     "mt-940>=4.30",
 ]
+
+[project.urls]
+Homepage = "https://github.com/sealambda/quints/tree/main/packages/beangulp-mt940"
+Repository = "https://github.com/sealambda/quints"
+Issues = "https://github.com/sealambda/quints/issues"
 
 [dependency-groups]
 dev = ["pytest>=8"]

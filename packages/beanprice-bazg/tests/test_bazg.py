@@ -138,7 +138,7 @@ def test_each_thread_gets_its_own_session(monkeypatch: pytest.MonkeyPatch):
             response.raw = io.BytesIO(DAILY_XML.encode())
             return response
 
-    monkeypatch.setattr(bazg.requests, "Session", Recorder)
+    monkeypatch.setattr(requests, "Session", Recorder)
 
     def fetch_twice() -> None:
         bazg.Source().get_latest_price("USD")

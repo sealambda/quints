@@ -138,8 +138,9 @@ jobs:
       - run: uv sync --locked --all-packages
       - run: make pdfcheck
 
+  # The suite again, on the wheels a user installs instead of the source tree.
   build:
-    name: Build distributions
+    name: Build distributions and test the wheels
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
@@ -149,7 +150,9 @@ jobs:
         with:
           persist-credentials: false
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
-      - run: uv build --all-packages
+        with:
+          python-version: "3.14"
+      - run: make wheel-test
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: dist

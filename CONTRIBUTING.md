@@ -47,7 +47,7 @@ calls one command that you can run on a fresh clone:
 | Tests (Python 3.11 to 3.14) | `uv sync --locked --all-packages && make test`             |
 | Dependency audit            | `make audit` (needs the network)                           |
 | PDF/A and PDF/UA validation | `make pdfcheck` (needs Docker)                             |
-| Build distributions         | `uv build --all-packages`                                  |
+| Build distributions and test the wheels | `make wheel-test`                              |
 | Check action on scaffolded books | `uv build --all-packages`, then `quints init` from the built wheel and `quints check --output-format github` (the `action` job) |
 | nix flake check             | `nix flake check`                                          |
 | markdownlint and lychee     | `nix develop -c make docs-lint`                            |
@@ -56,6 +56,10 @@ calls one command that you can run on a fresh clone:
 `--locked` fails the job when `uv.lock` no longer matches the `pyproject.toml`
 files: run `uv lock` and commit the result. `make audit` asks OSV for known
 vulnerabilities in what `uv.lock` pins.
+
+`make wheel-test` builds every distribution, installs the wheels into
+`.venv-wheels` and runs the suite on them: a template, a font or a `py.typed`
+that the wheel leaves out fails there, not at a user's desk.
 
 The flake check needs Nix. The markdownlint row needs it only for
 markdownlint-cli2 and lychee: with both on your `PATH`, drop `nix develop -c`.
@@ -254,9 +258,9 @@ git tag v0.1.0 && git push origin v0.1.0
 ```
 
 `.github/workflows/publish.yaml` runs the same guard and the quality gate,
-builds the distributions, and publishes each one via PyPI trusted publishing
-(OIDC, no token). Then it signs them with Sigstore and attaches them to the
-GitHub release. The job creates the release if it is missing.
+builds the distributions, tests the wheels, and publishes each one via PyPI
+trusted publishing (OIDC, no token). Then it signs them with Sigstore and
+attaches them to the GitHub release. The job creates the release if it is missing.
 
 Each package publishes from its own `pypi-<package>` environment. An
 environment deploys from `v*` tags only and waits for a maintainer's approval:

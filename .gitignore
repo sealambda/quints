@@ -1,6 +1,7 @@
 __pycache__/
 *.py[cod]
 .venv/
+.venv-wheels/
 dist/
 build/
 *.egg-info/

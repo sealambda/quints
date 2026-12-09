@@ -487,13 +487,15 @@ def test_skills_install_refreshes_only_the_skills(tmp_path: Path):
 def test_plugin_manifests_point_at_the_packaged_skills():
     # The marketplace installs the folder `quints init` copies from, and its
     # version follows quints: Claude Code only updates a plugin on a new version.
-    repo = Path(init.__file__).resolve().parents[4]
+    repo = REPO
     marketplace = json.loads((repo / ".claude-plugin/marketplace.json").read_text())
     # Books enable the plugin as `quints@<this name>`, so a rename breaks them.
     # Not the owner's name: an org's own marketplace would claim that one.
     assert marketplace["name"] == "quints"
     (entry,) = marketplace["plugins"]
-    assert (repo / entry["source"]).resolve() == PLUGIN.resolve()
+    # The folder in the source tree: `PLUGIN` is its installed copy, which is
+    # the same folder only in an editable install.
+    assert (repo / entry["source"]).resolve() == repo / "packages/quints/src/quints/agent_plugin"
     manifest = json.loads((PLUGIN / ".claude-plugin/plugin.json").read_text())
     pyproject = tomllib.loads((repo / "packages/quints/pyproject.toml").read_text())
     assert manifest["name"] == entry["name"] == "quints"

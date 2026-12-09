@@ -18,6 +18,8 @@ from beancount.core import prices as bc_prices
 from pydantic import ValidationError
 from typer.core import TyperGroup
 
+from beangulp_stripe import StripeError
+
 if TYPE_CHECKING:
     from _typeshed import DataclassInstance
 
@@ -1789,7 +1791,7 @@ def import_stripe(
         _parse_date(to)
         try:
             statements = importing_mod.fetch_stripe(from_, to, out)
-        except importing_mod.StripeError as e:
+        except StripeError as e:
             typer.secho(f"ERROR: {e}", fg="red", err=True)
             typer.secho(
                 "Fetching needs QUINTS_STRIPE_API_KEY in .env — a restricted key "
@@ -1816,7 +1818,7 @@ def import_stripe(
     if invoices:
         try:
             docs = importing_mod.fetch_stripe_invoices(list(statements), file)
-        except (ValueError, importing_mod.StripeError) as e:
+        except (ValueError, StripeError) as e:
             typer.secho(f"ERROR: {e}", fg="red", err=True)
             typer.secho(
                 f"The import itself succeeded — drafts are in {result.out_path}. "

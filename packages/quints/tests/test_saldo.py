@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 import re
+from dataclasses import replace
 from datetime import date as Date
 from decimal import Decimal
 from pathlib import Path
@@ -154,7 +155,7 @@ def test_period_defaults_follow_the_method() -> None:
     # Art. 35 MWSTG: the effective method files quarterly, SSS half-yearly.
     assert config.Config().period_kind == "quarter"
     assert CFG.period_kind == "half-year"
-    assert config.validate(config.replace(CFG, vat_period="year")).period_kind == "year"
+    assert config.validate(replace(CFG, vat_period="year")).period_kind == "year"
 
 
 def test_toml_round_trip(tmp_path: Path) -> None:

@@ -4,13 +4,20 @@ version = "0.2.0"
 description = "beangulp importer for Wise balance statements (statement.json), with a thin SCA-capable API client: idempotent drafts via referenceNumber, conversion-leg merging, fee splitting, closing-balance assertions"
 readme = "README.md"
 requires-python = ">=3.11"
-license = { text = "GPL-2.0-only" }
+license = "GPL-2.0-only"
+license-files = ["LICENSE"]
+classifiers = ["Typing :: Typed"]
 keywords = ["beancount", "beangulp", "importer", "wise", "transferwise", "bank-statement", "multicurrency"]
 dependencies = [
     "beancount>=3.0",
     "beangulp>=0.2",
     "requests>=2.28",
 ]
+
+[project.urls]
+Homepage = "https://github.com/sealambda/quints/tree/main/packages/beangulp-wise"
+Repository = "https://github.com/sealambda/quints"
+Issues = "https://github.com/sealambda/quints/issues"
 
 [project.optional-dependencies]
 # Only needed to sign Wise's SCA (x-2fa-approval) challenge when fetching

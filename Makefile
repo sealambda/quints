@@ -4,7 +4,7 @@
 
 PKG_DIRS := packages/quints packages/beangulp-camt packages/beangulp-mt940 packages/beangulp-stripe packages/beangulp-wise packages/beangulp-yapeal packages/beanprice-bazg
 
-.PHONY: check static test format typebaseline audit release-check docs docs-serve docs-lint legal-links media pdfcheck
+.PHONY: check static test format typebaseline audit release-check wheel-test docs docs-serve docs-lint legal-links media pdfcheck
 
 check: static test
 
@@ -44,6 +44,18 @@ audit:
 # the same script on the tag.
 release-check:
 	./scripts/release-check.sh
+
+# The suite against the built wheels instead of the source tree: what a user
+# installs. Catches a file the wheel leaves out (a template, a font, py.typed).
+# Its own environment, so `.venv` keeps the editable installs.
+wheel-test: export UV_PROJECT_ENVIRONMENT = .venv-wheels
+wheel-test:
+	rm -rf dist
+	uv build --all-packages
+	uv sync --locked --all-packages --no-install-workspace
+	uv pip install --python .venv-wheels --no-deps dist/*.whl
+	uv run --no-sync quints --version
+	uv run --no-sync pytest packages -q
 
 # Docs site (Zensical → site/). Every quints command in docs/ and README.md
 # is executed by tests/test_docs.py — `make check` guards the content,

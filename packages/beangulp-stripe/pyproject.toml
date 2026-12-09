@@ -4,13 +4,20 @@ version = "0.3.0"
 description = "beangulp importer for Stripe balance transactions, with a thin API client: idempotent drafts via balance-transaction ids, minor-unit conversion, fee splitting, balance-snapshot assertions, and invoice-to-charge correlation for filing customer invoice PDFs"
 readme = "README.md"
 requires-python = ">=3.11"
-license = { text = "GPL-2.0-only" }
+license = "GPL-2.0-only"
+license-files = ["LICENSE"]
+classifiers = ["Typing :: Typed"]
 keywords = ["beancount", "beangulp", "importer", "stripe", "psp", "balance-transactions"]
 dependencies = [
     "beancount>=3.0",
     "beangulp>=0.2",
     "requests>=2.28",
 ]
+
+[project.urls]
+Homepage = "https://github.com/sealambda/quints/tree/main/packages/beangulp-stripe"
+Repository = "https://github.com/sealambda/quints"
+Issues = "https://github.com/sealambda/quints/issues"
 
 [dependency-groups]
 dev = ["pytest>=8"]
