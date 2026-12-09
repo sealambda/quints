@@ -9,8 +9,9 @@ Importers never write to your books. The loop:
 
 !!! abstract "Applies if"
     - **Legal form:** Einzelfirma, GmbH or AG. Same steps for all three.
-    - **Sources:** UBS (camt.053 or MT940), Yapeal (CSV), Wise (camt.053,
-      API or JSON export) and Stripe (API or JSON export).
+    - **Sources:** a bank account whose statements come as camt.053 or
+      MT940 (tested with UBS), Yapeal (CSV), Wise (camt.053, API or JSON
+      export) and Stripe (API or JSON export).
     - **VAT status:** any. It only changes how a draft is completed —
       [below](#complete-a-draft).
 
@@ -25,7 +26,7 @@ You never say which bank a file is from. Each file is offered to every
 `[import.*]` section of [quints.toml](../reference/configuration.md), and
 the section whose account the file names takes it:
 
-- the UBS account by its IBAN,
+- a bank account by its IBAN,
 - Wise by the currency of the balance, and by `holder` if you set it,
 - Stripe by its currencies, and by its account id where the file carries it.
 
@@ -42,17 +43,32 @@ section. A rule is matched against the payee, the narration and the booking
 text. On a camt.053 statement it is also matched against the counterparty's
 IBAN, which does not change with how a name is spelled.
 
-## UBS (camt.053 or MT940)
+## Bank accounts (camt.053 or MT940)
 
-The account is the `[import.ubs]` section. UBS delivers camt.053 as one
-`.xml` file per day, and MT940 for any period. Pass as many files as you
-have, in either format: a booking that two of them carry is drafted once,
-and only the latest closing balance is asserted.
+Add one section per account. The name after `bank.` is yours, and it labels
+the staging file:
+
+```toml
+[import.bank.ubs]
+account = "Assets:CH:GmbH:Current:UBS:CHF"
+iban = "CH9300762011623852957"
+rules = [
+    ['\bacme\b', "Assets:CH:GmbH:Receivable:Trade", "*"],
+]
+```
+
+UBS delivers camt.053 as one `.xml` file per day, and MT940 for any
+period. Pass as many files as you have, in either format: a booking that
+two of them carry is drafted once, and only the latest closing balance is
+asserted.
 
 The two formats date a booking differently: camt.053 drafts carry the
 booking date, MT940 drafts the value date. A collective credit that
 camt.053 breaks down is drafted as one draft per payment, so each can
 clear its own invoice.
+
+Swiss banks deliver camt.053 to one standard,[^sps] so a statement from
+another bank should read the same way. Only UBS statements are tested.
 
 ## Yapeal (CSV)
 
@@ -102,7 +118,7 @@ several. Pass them all in one command.
   already in an earlier staging file are reported. Move each to `books/`
   once.
 - **A booked transaction is never drafted again.** It carries its source id
-  (`ubs_ref:`, `bank_ref:`, `wise_id:`, `stripe_id:`). That only covers what
+  (`bank_ref:`, `wise_id:`, `stripe_id:`). That only covers what
   the ledger loads: with loader errors, the import lists them and warns
   that a draft may repeat an entry the ledger dropped. Run `quints check`
   and fix them first.
@@ -242,3 +258,4 @@ them with `document:` metadata on the transaction.
   content.
 
 [^bezug]: Art. 45 Abs. 2 Bst. b MWSTG, [SR 641.20](https://www.fedlex.admin.ch/eli/cc/2009/615/de#art_45).
+[^sps]: Swiss Payment Standards, Implementation Guidelines für Cash Management (camt.052, camt.053, camt.054). [SIX](https://www.six-group.com/dam/download/banking-services/standardization/sps/ig-cash-management-sps2021-de.pdf).

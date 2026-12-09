@@ -18,6 +18,7 @@ fall back to :func:`get`, the process-wide config the CLI resolves once.
 from __future__ import annotations
 
 import difflib
+import re
 import tomllib
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, replace
@@ -146,12 +147,15 @@ class NotLiable(ValueError):
 
 
 @dataclass(frozen=True)
-class UbsImport:
-    """[import.ubs] — MT940 statements for one CHF bank account."""
+class BankImport:
+    """[import.bank.<name>] — one bank account's statements, camt.053 or MT940."""
 
-    account: str = "Assets:CH:GmbH:Current:UBS:CHF"
-    iban: str | None = None  # required to identify statements
-    currency: str = "CHF"
+    name: str  # yours: it labels the staging file
+    account: str
+    iban: str  # what a statement names the account by
+    # Only where a bank keeps several currencies under one IBAN: a statement
+    # says its own currency.
+    currency: str | None = None
     rules: tuple[tuple[str, str, str], ...] = ()  # (payee regex, account, flag)
 
 
@@ -285,7 +289,7 @@ class Config:
     voucher_max_amount: Decimal = Decimal("20")  # per voucher, gross, in CHF
     voucher_max_per_year: int = 10  # vouchers per calendar year
     # [import.*] — statement importers (plan 2); None = not configured
-    import_ubs: UbsImport | None = None
+    import_banks: tuple[BankImport, ...] = ()
     import_yapeal: YapealImport | None = None
     import_wise: WiseImport | None = None
     import_stripe: StripeImport | None = None
@@ -409,19 +413,28 @@ def _accounts_map(
     return tuple(sorted(accounts.items()))
 
 
+def _bank(name: str, section: dict[str, object]) -> BankImport:
+    missing = [key for key in ("account", "iban") if not section.get(key)]
+    if missing:
+        raise ConfigError(f"[import.bank.{name}] needs {' and '.join(missing)}")
+    currency = section.get("currency")
+    return BankImport(
+        name=name,
+        account=str(section["account"]),
+        iban=str(section["iban"]),
+        currency=currency if isinstance(currency, str) else None,
+        rules=_rules(section),
+    )
+
+
 def _import_sections(raw: dict[str, object]) -> dict[str, object]:
     imports = raw.get("import")
     if not isinstance(imports, dict):
         return {}
     updates: dict[str, object] = {}
-    ubs = imports.get("ubs")
-    if isinstance(ubs, dict):
-        updates["import_ubs"] = UbsImport(
-            account=ubs.get("account", UbsImport.account),
-            iban=ubs.get("iban"),
-            currency=ubs.get("currency", UbsImport.currency),
-            rules=_rules(ubs),
-        )
+    banks = imports.get("bank")
+    if isinstance(banks, dict):
+        updates["import_banks"] = tuple(_bank(name, bank) for name, bank in banks.items())
     yapeal = imports.get("yapeal")
     if isinstance(yapeal, dict):
         updates["import_yapeal"] = YapealImport(
@@ -505,8 +518,8 @@ _SCHEMA: dict[str, dict[str, str]] = {
         "receivable_review_days": "int",
     },
     "replacement_voucher": {"max_amount": "number", "max_per_year": "int"},
-    "import": {"ubs": "table", "yapeal": "table", "wise": "table", "stripe": "table"},
-    "import.ubs": _BANK_IMPORT,
+    "import": {"bank": "tables", "yapeal": "table", "wise": "table", "stripe": "table"},
+    "import.bank": _BANK_IMPORT,  # each [import.bank.<name>]
     "import.yapeal": _BANK_IMPORT,
     "import.wise": {"accounts": "map", "fees_account": "str", "holder": "str", "rules": "rules"},
     "import.stripe": {
@@ -526,6 +539,7 @@ _KINDS = {
     "date": "a date (YYYY-MM-DD)",
     "number": "a number",
     "table": "a table",
+    "tables": "named tables, e.g. [import.bank.ubs]",
     "map": "a table of strings",
     "strs": "a list of strings",
     "entries": "a list of tables",
@@ -565,6 +579,9 @@ def json_schema() -> dict[str, object]:
         for key, kind in _SCHEMA[where].items():
             if kind == "table":
                 properties[key] = table(f"{where}.{key}")
+            elif kind == "tables":
+                each = table(f"{where}.{key}")
+                properties[key] = {"type": "object", "additionalProperties": each}
             elif kind == "entries":
                 properties[key] = {"type": "array", "items": table(f"[[vat.{key}]]")}
             else:
@@ -593,6 +610,8 @@ def _fits(kind: str, value: object) -> bool:
         return isinstance(value, Date) and not isinstance(value, datetime)
     if kind == "number":
         return isinstance(value, int | float | str)
+    if kind == "tables":
+        return isinstance(value, dict) and all(isinstance(v, dict) for v in value.values())
     if kind in ("table", "map"):
         ok = isinstance(value, dict)
         return ok and (kind == "table" or all(isinstance(v, str) for v in value.values()))
@@ -621,7 +640,8 @@ def _check_table(
 ) -> list[tuple[str, dict[str, object]]]:
     """One table's keys and value kinds; returns its nested tables to check next."""
     nested: list[tuple[str, dict[str, object]]] = []
-    schema = _SCHEMA[where]
+    # A named table ([import.bank.ubs]) is checked against its kind's ([import.bank]).
+    schema = _SCHEMA[where] if where in _SCHEMA else _SCHEMA[where.rpartition(".")[0]]
     label = where if where.startswith("[[") else f"[{where}]"
     for key, value in table.items():
         kind = schema.get(key)
@@ -634,6 +654,13 @@ def _check_table(
         sub = f"{where}.{key}"
         if kind == "table" and sub in _SCHEMA and isinstance(value, dict):
             nested.append((sub, value))
+        if kind == "tables" and isinstance(value, dict):
+            for name, named in value.items():
+                # The name becomes a file name in staging/, and ends `where` above.
+                if not re.fullmatch(r"[\w-]+", name):
+                    problems.append(f"[{sub}.{name!r}]: name it with letters, digits, - and _ only")
+                elif isinstance(named, dict):
+                    nested.append((f"{sub}.{name}", named))
         if kind == "entries" and isinstance(value, list):
             entry = f"[[vat.{key}]]"  # vat.saldo, vat.change, and a change's saldo
             nested += [(entry, item) for item in value if isinstance(item, dict)]

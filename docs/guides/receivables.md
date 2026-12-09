@@ -34,7 +34,7 @@ Every `!` draft carries a `;` comment saying what was assumed:
 ```beancount
 ; overpaid ACME202603 by 0.47 CHF — applied to older open ACME202602 0.47
 2026-04-30 ! "Acme AG" "Rechnung ACME202603" ^ACME202602 ^ACME202603
-  ubs_ref: "0130120TP1382853"
+  bank_ref: "0130120TP1382853"
   Assets:CH:GmbH:Current:UBS:CHF    4075.84 CHF
   Assets:CH:GmbH:Receivable:Trade  -4075.37 CHF
     invoice: "ACME202603"

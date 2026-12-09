@@ -63,15 +63,21 @@ def test_defaults_are_generic_swiss_gmbh() -> None:
     assert cfg.payables_default_terms_days == 30
     assert cfg.vat_registered_since is None
     # importers are opt-in: no [import.*] section, no importer
-    assert cfg.import_ubs is None
+    assert cfg.import_banks == ()
     assert cfg.import_wise is None
     assert cfg.import_stripe is None
 
 
 _IMPORT_TOML = """
-[import.ubs]
+[import.bank.ubs]
+account = "Assets:CH:GmbH:Current:UBS:CHF"
 iban = "CH9300762011623852957"
 rules = [['\\bacme\\b', "Assets:CH:GmbH:Receivable:Trade", "*"]]
+
+[import.bank.savings]
+account = "Assets:CH:GmbH:Current:UBS:EUR"
+iban = "CH5604835012345678009"
+currency = "EUR"
 
 [import.wise]
 holder = "Muster GmbH"
@@ -88,12 +94,13 @@ def test_load_import_sections(tmp_path: Path) -> None:
     path = tmp_path / "quints.toml"
     path.write_text(_IMPORT_TOML)
     cfg = config.load(path)
-    assert cfg.import_ubs is not None
     assert cfg.import_wise is not None
     assert cfg.import_stripe is not None
-    assert cfg.import_ubs.iban == "CH9300762011623852957"
-    assert cfg.import_ubs.account == "Assets:CH:GmbH:Current:UBS:CHF"  # default kept
-    assert cfg.import_ubs.rules == ((r"\bacme\b", "Assets:CH:GmbH:Receivable:Trade", "*"),)
+    ubs, savings = cfg.import_banks  # one per [import.bank.<name>], in file order
+    assert (ubs.name, ubs.iban, ubs.currency) == ("ubs", "CH9300762011623852957", None)
+    assert ubs.rules == ((r"\bacme\b", "Assets:CH:GmbH:Receivable:Trade", "*"),)
+    assert (savings.name, savings.account) == ("savings", "Assets:CH:GmbH:Current:UBS:EUR")
+    assert savings.currency == "EUR"
     assert cfg.import_wise.holder == "Muster GmbH"
     assert cfg.import_wise.account_map == {"EUR": "Assets:CH:GmbH:Current:Wise:EUR"}
     assert cfg.import_stripe.account_id == "acct_TEST123"

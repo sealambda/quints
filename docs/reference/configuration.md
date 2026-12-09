@@ -246,9 +246,9 @@ are `[payee regex, counter account, flag]` triples: `*` books the draft as
 complete, `!` leaves it flagged for your VAT decision and a linked document.
 
 ```toml
-[import.ubs]
+[import.bank.ubs]                   # one per bank account; the name is yours
 account = "Assets:CH:Einzelfirma:Current:UBS:CHF"
-iban = "CH9300762011623852957"      # identifies statements (camt.053 and MT940)
+iban = "CH9300762011623852957"      # claims its statements (camt.053 and MT940)
 rules = [
     ['\backme\b', "Assets:CH:Einzelfirma:Receivable:Trade", "*"],
     ["cloudflare", "Expenses:CH:Einzelfirma:IT:Hosting", "!"],
@@ -278,7 +278,12 @@ rules = []
 EUR = "Assets:CH:Einzelfirma:Current:Stripe:EUR"
 ```
 
-`[import.ubs]` and `[import.yapeal]` also take `currency` (default `CHF`).
+`[import.bank.<name>]` needs `account` and `iban`. It also takes `currency`,
+for a bank that keeps several currencies under one IBAN: without it, the
+statement's own currency is used. The name labels the staging file
+(`staging/<date>-<name>.bean`).
+
+`[import.yapeal]` also takes `currency` (default `CHF`).
 
 API credentials never go in `quints.toml`. They live in `.env`
 (`QUINTS_WISE_API_TOKEN`, `QUINTS_WISE_PRIVATE_KEY`, `QUINTS_STRIPE_API_KEY`),

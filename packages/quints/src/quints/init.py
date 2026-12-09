@@ -992,13 +992,14 @@ def _vat_section(answers: Answers) -> list[str]:
 def _import_section(importer: str, answers: Answers) -> str:
     c = _component(answers)
     if importer == "ubs":
-        d = config.UbsImport()
         return "\n".join(
             [
-                "# UBS statements → staging/. '*' = booked as drafted, '!' = still",
-                "# needs a VAT decision + linked document before it reaches your books.",
-                "[import.ubs]",
-                f'account = "{_sub(d.account, c)}"',
+                "# A bank account's statements (camt.053 or MT940) → staging/. '*' = booked",
+                "# as drafted, '!' = still needs a VAT decision + linked document before it",
+                "# reaches your books. The name after `bank.` is yours; add a section per",
+                "# account, and `quints import <statement>` finds the one by its IBAN.",
+                "[import.bank.ubs]",
+                f'account = "{_sub(_PRIMARY_BANK, c)}"',
                 'iban = "CH9300762011623852957"   # your IBAN, as the statement names it',
                 "rules = [",
                 f'    [\'\\bacme\\b\', "{_sub("Assets:CH:GmbH:Receivable:Trade", c)}", "*"],',
@@ -1066,7 +1067,8 @@ def _import_section(importer: str, answers: Answers) -> str:
 _IMPORTER_USAGE = {
     "ubs": (
         "`quints import <statement> …` — the camt.053 files (`.xml`, one per "
-        "day) or the MT940 export from UBS e-banking; no credentials."
+        "day) or the MT940 export from e-banking, for any `[import.bank.*]` "
+        "account; no credentials."
     ),
     "yapeal": (
         "`quints import <statement.csv>` — the CSV export from Yapeal e-banking; no credentials."
@@ -1188,7 +1190,7 @@ def _agents_import_step(answers: Answers) -> str:
         return (
             "1. Draft bank/PSP activity into `staging/` with `quints import`. No\n"
             "   importer is configured yet — add an `[import.<name>]` section to\n"
-            "   `quints.toml` (supported: ubs, yapeal, wise, stripe)."
+            "   `quints.toml` (supported: bank.<yours>, yapeal, wise, stripe)."
         )
     lines = ["1. Draft bank/PSP activity into `staging/`. Configured importers:"]
     lines += [f"   - {_IMPORTER_USAGE[name]}" for name in answers.importers]
@@ -1218,7 +1220,7 @@ def _agents_sample_section(answers: Answers) -> str:
         "- [ ] `prices.bean` — drop the demo EUR rates, then `quints prices sync`.",
     ]
     if "ubs" in answers.importers:
-        lines.append("- [ ] `quints.toml` — the placeholder IBAN under `[import.ubs]`.")
+        lines.append("- [ ] `quints.toml` — the placeholder IBAN under `[import.bank.ubs]`.")
     if "yapeal" in answers.importers:
         lines.append("- [ ] `quints.toml` — the placeholder IBAN under `[import.yapeal]`.")
     return "\n".join(lines) + "\n"

@@ -307,28 +307,31 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "ubs": {
+        "bank": {
           "type": "object",
-          "additionalProperties": false,
-          "properties": {
-            "account": {
-              "type": "string"
-            },
-            "iban": {
-              "type": "string"
-            },
-            "currency": {
-              "type": "string"
-            },
-            "rules": {
-              "type": "array",
-              "items": {
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "account": {
+                "type": "string"
+              },
+              "iban": {
+                "type": "string"
+              },
+              "currency": {
+                "type": "string"
+              },
+              "rules": {
                 "type": "array",
                 "items": {
-                  "type": "string"
-                },
-                "minItems": 3,
-                "maxItems": 3
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "minItems": 3,
+                  "maxItems": 3
+                }
               }
             }
           }

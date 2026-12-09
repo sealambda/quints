@@ -6,7 +6,7 @@ decides VAT treatment, links the document, and cut-pastes into the ledger.
 
 Dedup is two-layered:
 
-- the importers themselves skip source references (``ubs_ref:`` / ``wise_id:``
+- the importers themselves skip source references (``bank_ref:`` / ``wise_id:``
   / ``stripe_id:``) already present in the ledger — re-imports are idempotent
   once entries carry references;
 - entries booked **before** the importers existed carry no reference, so a
@@ -22,9 +22,9 @@ is needed. Stripe does not reliably link an invoice to the balance transaction
 that settles it, so the pairing is correlated and ties are refused.
 
 Nobody names what a statement is: :func:`run` offers each file to every
-``[import.*]`` section of quints.toml, and exactly one must claim it. UBS
-statements are read as camt.053 (one file per day) or MT940, Wise's as the
-API's JSON or as the camt.053 files Wise offers for download.
+``[import.*]`` section of quints.toml, and exactly one must claim it. A bank
+account's statements are read as camt.053 (one file per day) or MT940, Wise's
+as the API's JSON or as the camt.053 files Wise offers for download.
 
 Wise statements are fetched through the SCA-capable client in
 ``beangulp_wise`` and saved as JSON next to the drafts — every import stays
@@ -80,9 +80,7 @@ _NOTE = "__note__"
 DEFAULT_STAGING = Path("staging")
 
 
-_Section = TypeVar(
-    "_Section", config.UbsImport, config.YapealImport, config.WiseImport, config.StripeImport
-)
+_Section = TypeVar("_Section", config.YapealImport, config.WiseImport, config.StripeImport)
 
 
 def _require(section: _Section | None, name: str, *keys: str) -> _Section:
@@ -99,26 +97,23 @@ def _require(section: _Section | None, name: str, *keys: str) -> _Section:
 # expenses that still need a VAT decision and a linked document before books/.
 
 
-def ubs_importer(cfg: config.Config | None = None) -> Mt940Importer:
-    s = _require((cfg or config.get()).import_ubs, "ubs", "iban")
-    return Mt940Importer(
-        s.account,
-        iban=s.iban,
-        currency=s.currency,
-        meta_key="ubs_ref",
-        payee_rules=s.rules,
-    )
-
-
-def ubs_camt_importer(cfg: config.Config | None = None) -> CamtImporter:
-    """The UBS account from camt.053, under the key its MT940 drafts carry."""
-    s = _require((cfg or config.get()).import_ubs, "ubs", "iban")
-    return CamtImporter(
-        s.account,
-        iban=s.iban,
-        currency=s.currency,
-        meta_key="ubs_ref",
-        payee_rules=s.rules,
+def bank_importers(bank: config.BankImport) -> tuple[CamtImporter, Mt940Importer]:
+    """One bank account in either format its statements come in, under one key."""
+    return (
+        CamtImporter(
+            bank.account,
+            iban=bank.iban,
+            currency=bank.currency,
+            meta_key="bank_ref",
+            payee_rules=bank.rules,
+        ),
+        Mt940Importer(
+            bank.account,
+            iban=bank.iban,
+            currency=bank.currency,
+            meta_key="bank_ref",
+            payee_rules=bank.rules,
+        ),
     )
 
 
@@ -570,7 +565,7 @@ def match_vat(result: ImportResult, existing: Sequence[data.Directive], cfg: con
 
 
 # The source-reference metadata each importer stamps on its drafts.
-_REF_KEYS = ("ubs_ref", "bank_ref", "wise_id", "stripe_id")
+_REF_KEYS = ("bank_ref", "wise_id", "stripe_id")
 
 
 def _already_staged(drafts: Sequence[data.Transaction], out_dir: Path) -> list[str]:
@@ -639,15 +634,14 @@ class _Source:
 
 
 def _sources(cfg: config.Config, ledger_path: Path, out_dir: Path) -> list[_Source]:
-    sources: list[_Source] = []
-    if cfg.import_ubs:
-        sources.append(
-            _Source(
-                "[import.ubs]",
-                (ubs_camt_importer(cfg), ubs_importer(cfg)),
-                lambda paths: run_ubs(paths, ledger_path, out_dir, cfg),
-            )
+    def bank(b: config.BankImport) -> _Source:
+        return _Source(
+            f"[import.bank.{b.name}]",
+            bank_importers(b),
+            lambda paths: run_bank(b, paths, ledger_path, out_dir, cfg),
         )
+
+    sources = [bank(b) for b in cfg.import_banks]
     if cfg.import_yapeal:
         sources.append(
             _Source(
@@ -743,7 +737,6 @@ def _as_one_statement(
 def _run_account(
     name: str,
     account: str,
-    ref_key: str,
     importers: Sequence[CamtImporter | Mt940Importer | YapealImporter],
     statements: Path | Sequence[Path],
     ledger_path: Path,
@@ -768,7 +761,7 @@ def _run_account(
 
     result = ImportResult(source=", ".join(str(s) for s in paths), violations=problems)
     result.skipped_ref = _txn_count(raw) - sum(map(_txn_count, deduped))
-    extracted = _as_one_statement(deduped, ref_key)
+    extracted = _as_one_statement(deduped, "bank_ref")
     _split(result, extracted, _cash_pool(existing, {account}))
     match_receivables(result, existing, cfg)
     match_payables(result, existing, cfg)
@@ -777,18 +770,17 @@ def _run_account(
     return result
 
 
-def run_ubs(
+def run_bank(
+    bank: config.BankImport,
     statements: Path | Sequence[Path],
     ledger_path: Path,
     out_dir: Path = DEFAULT_STAGING,
     cfg: config.Config | None = None,
 ) -> ImportResult:
-    """Draft the UBS account from camt.053 (one file per day) or MT940 statements."""
-    cfg = cfg or config.get()
-    ubs = _require(cfg.import_ubs, "ubs", "iban")
-    importers = (ubs_camt_importer(cfg), ubs_importer(cfg))
+    """Draft a bank account from camt.053 (one file per day) or MT940 statements."""
+    importers = bank_importers(bank)
     return _run_account(
-        "ubs", ubs.account, "ubs_ref", importers, statements, ledger_path, out_dir, cfg
+        bank.name, bank.account, importers, statements, ledger_path, out_dir, cfg or config.get()
     )
 
 
@@ -802,9 +794,7 @@ def run_yapeal(
     cfg = cfg or config.get()
     yapeal = _require(cfg.import_yapeal, "yapeal")
     importers = (yapeal_importer(cfg),)
-    return _run_account(
-        "yapeal", yapeal.account, "bank_ref", importers, statements, ledger_path, out_dir, cfg
-    )
+    return _run_account("yapeal", yapeal.account, importers, statements, ledger_path, out_dir, cfg)
 
 
 def run_wise(

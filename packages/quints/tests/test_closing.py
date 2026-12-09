@@ -269,7 +269,7 @@ def test_assertions_ignore_an_importer_account_the_ledger_never_opened(
     # demanding a balance assertion on one would never be satisfiable.
     cfg = config.Config(
         vat_registered_since=Date(2026, 10, 1),
-        import_ubs=config.UbsImport(account="Assets:CH:GmbH:Current:Neon:CHF"),
+        import_banks=(config.BankImport("neon", "Assets:CH:GmbH:Current:Neon:CHF", iban="CH93"),),
     )
     item = _item(tmp_path, _CLEAN, "assertions", cfg)
     assert item.status == closing.PASS

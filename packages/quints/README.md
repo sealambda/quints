@@ -36,11 +36,11 @@ Needs Python 3.11+. Typst, for the PDFs, comes bundled.
   is cross-checked against its booking in the ledger.
 - **Open items**: receivables and payables aged by due date, in their own
   currency and consolidated.
-- **Statement importers**: UBS (camt.053 or MT940), Yapeal, Wise and Stripe
-  draft into a `staging/` area, never straight into your books.
-  `quints import <statement>` finds the account each file belongs to.
-  Re-imports are idempotent, and payments are matched to open invoices by
-  reference or amount.
+- **Statement importers**: bank accounts (camt.053 or MT940, tested with
+  UBS), Yapeal, Wise and Stripe draft into a `staging/` area, never straight
+  into your books. `quints import <statement>` finds the account each file
+  belongs to. Re-imports are idempotent, and payments are matched to open
+  invoices by reference or amount.
 - **Statutory statements**: Bilanz and Erfolgsrechnung (OR Art. 959a/959b)
   by KMU Kontenrahmen code, in English or German, in the terminal or as PDF.
 - **Year-end**: a closing checklist, the depreciation entry and the FX
