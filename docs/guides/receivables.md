@@ -17,7 +17,7 @@ after it was booked.
 ## 1. Import the statement
 
 ```bash
-quints import ubs statements/ubs-2026.mt940
+quints import statements/ubs-2026.mt940
 ```
 
 A payment from a customer with open invoices is drafted one of four ways:

@@ -1065,12 +1065,11 @@ def _import_section(importer: str, answers: Answers) -> str:
 # so an agent can run the roster without probing quints.toml or .env.
 _IMPORTER_USAGE = {
     "ubs": (
-        "`quints import ubs <statement> …` — the camt.053 files (`.xml`, one "
-        "per day) or the MT940 export from UBS e-banking; no credentials."
+        "`quints import <statement> …` — the camt.053 files (`.xml`, one per "
+        "day) or the MT940 export from UBS e-banking; no credentials."
     ),
     "yapeal": (
-        "`quints import yapeal <statement.csv>` — the CSV export from Yapeal "
-        "e-banking; no credentials."
+        "`quints import <statement.csv>` — the CSV export from Yapeal e-banking; no credentials."
     ),
     "wise": (
         "`quints import wise --fetch --from <date> --to <date>` — needs "

@@ -240,9 +240,10 @@ one above `max_amount`. Neither is law: see
 
 ## `[import.*]`
 
-One section per importer. Rules are `[payee regex, counter account, flag]`
-triples: `*` books the draft as complete, `!` leaves it flagged for your VAT
-decision and a linked document.
+One section per account or service. `quints import <statement>` offers each
+file to all of them, and the one whose account the file names takes it. Rules
+are `[payee regex, counter account, flag]` triples: `*` books the draft as
+complete, `!` leaves it flagged for your VAT decision and a linked document.
 
 ```toml
 [import.ubs]

@@ -1662,56 +1662,54 @@ def payables(
 
 # ── banking & reconciliation ──────────────────────────────────────────────────
 
+
+class _FilesByDefault(TyperGroup):
+    """`quints import <statement>…` is `quints import files <statement>…`."""
+
+    # `ctx` untyped for the reason `_CleanErrors.invoke` gives.
+    def parse_args(self, ctx: Any, args: list[str]) -> list[str]:
+        if args and args[0] not in self.commands and args[0] != "--help":
+            args = ["files", *args]
+        return super().parse_args(ctx, args)
+
+
 import_app = typer.Typer(
+    cls=_FilesByDefault,
     no_args_is_help=True,
-    help="Draft transactions from bank/PSP statements into staging/ (never books/).",
+    help="Draft transactions from bank/PSP statements into staging/ (never books/): "
+    "`quints import <statement>…` places each file under the account it belongs to.",
 )
 app.add_typer(import_app, name="import", rich_help_panel=PANEL_BANK)
 
 
-@import_app.command("yapeal")
-def import_yapeal(
-    statement: Path = typer.Argument(..., help="Yapeal CSV statement file."),
-    out: Path = typer.Option(importing_mod.DEFAULT_STAGING, "--out", help="Staging directory."),
-    as_json: bool = typer.Option(False, "--json", help="Machine-readable output."),
-    file: Path = _file_option(),
-):
-    """Draft the Yapeal bank account's activity from a CSV statement."""
-    _require_ledger(file)
-    if not statement.exists():
-        typer.secho(f"ERROR: statement not found: {statement}", fg="red", err=True)
-        raise typer.Exit(1)
-    try:
-        result = importing_mod.run_yapeal(statement, file, out)
-    except ValueError as e:
-        typer.secho(f"ERROR: {e}", fg="red", err=True)
-        raise typer.Exit(1) from None
-
-    _report_import(result, as_json)
-
-
-@import_app.command("ubs")
-def import_ubs(
+@import_app.command("files")
+def import_files(
     statements: list[Path] = typer.Argument(
-        ..., help="UBS statement file(s): camt.053 (one .xml per day) or MT940."
+        ...,
+        help="Statement file(s) of any account in quints.toml: camt.053, MT940, "
+        "Yapeal CSV, Wise or Stripe.",
     ),
     out: Path = typer.Option(importing_mod.DEFAULT_STAGING, "--out", help="Staging directory."),
     as_json: bool = typer.Option(False, "--json", help="Machine-readable output."),
     file: Path = _file_option(),
 ):
-    """Draft the UBS account's activity from camt.053 or MT940 statements."""
+    """Draft statements, each under the account in quints.toml it belongs to.
+
+    What `quints import <statement>…` runs: nobody names the bank.
+    """
     _require_ledger(file)
     for statement in statements:
         if not statement.exists():
             typer.secho(f"ERROR: statement not found: {statement}", fg="red", err=True)
             raise typer.Exit(1)
-    try:
-        result = importing_mod.run_ubs(statements, file, out)
-    except ValueError as e:
-        typer.secho(f"ERROR: {e}", fg="red", err=True)
-        raise typer.Exit(1) from None
-
-    _report_import(result, as_json)
+    results = importing_mod.run(statements, file, out)
+    if as_json:
+        _json_out({"imports": [_import_payload(result, []) for result in results]})
+        return
+    for result in results:
+        if len(results) > 1:
+            typer.secho(f"{result.source}:", bold=True)
+        _report_import(result)
 
 
 @import_app.command("wise")

@@ -1,4 +1,4 @@
-"""`quints import ubs` and `quints import wise` on camt.053 statements.
+"""`quints import` on camt.053 statements.
 
 The statements are the example project's samples, so the commands the docs
 show run here on the same files.
@@ -39,8 +39,15 @@ def _ledger(tmp_path: Path, text: str = "") -> Path:
     return path
 
 
-def test_run_ubs_reads_a_camt_day(tmp_path: Path) -> None:
-    result = importing.run_ubs(UBS_DAY, _ledger(tmp_path), out_dir=tmp_path / "staging", cfg=_CFG)
+def _import(
+    statements: list[Path], ledger_file: Path, out_dir: Path, cfg: config.Config = _CFG
+) -> importing.ImportResult:
+    (result,) = importing.run(statements, ledger_file, out_dir=out_dir, cfg=cfg)
+    return result
+
+
+def test_import_reads_a_camt_day(tmp_path: Path) -> None:
+    result = _import([UBS_DAY], _ledger(tmp_path), tmp_path / "staging")
 
     # Dated by booking date; the merchant comes out of the booking text.
     assert [(d.date, d.payee, d.meta["ubs_ref"], d.flag) for d in result.drafts] == [
@@ -54,11 +61,11 @@ def test_run_ubs_reads_a_camt_day(tmp_path: Path) -> None:
     assert f"2026-07-04 balance {_UBS}" in result.out_path.read_text()
 
 
-def test_run_ubs_drafts_a_booking_once_across_camt_and_mt940(tmp_path: Path) -> None:
+def test_import_drafts_a_booking_once_across_camt_and_mt940(tmp_path: Path) -> None:
     """UBS gives a booking the same reference in both formats."""
     out = tmp_path
-    year = importing.run_ubs(UBS_YEAR, _ledger(tmp_path), out_dir=out / "a", cfg=_CFG)
-    both = importing.run_ubs([UBS_DAY, UBS_YEAR], _ledger(tmp_path), out_dir=out / "b", cfg=_CFG)
+    year = _import([UBS_YEAR], _ledger(tmp_path), out / "a")
+    both = _import([UBS_DAY, UBS_YEAR], _ledger(tmp_path), out / "b")
     assert len(both.drafts) == len(year.drafts)
     assert [b.date for b in both.balances] == [date(2027, 1, 1)]  # only the latest closing
 
@@ -70,19 +77,51 @@ def test_run_ubs_drafts_a_booking_once_across_camt_and_mt940(tmp_path: Path) -> 
         f"    {_UBS}  -54.48 CHF\n"
         "    Equity:Opening\n",
     )
-    again = importing.run_ubs(UBS_DAY, booked, out_dir=out / "c", cfg=_CFG)
+    again = _import([UBS_DAY], booked, out / "c")
     assert again.skipped_ref == 1
     assert [d.meta["ubs_ref"] for d in again.drafts] == ["9930684BN1183885"]
 
 
-def test_run_ubs_refuses_another_accounts_statement(tmp_path: Path) -> None:
+def test_import_counts_a_reference_two_entries_of_one_file_share(tmp_path: Path) -> None:
+    """A reference is drafted as often as one file carries it, however many files do."""
+    shared = tmp_path / "shared.xml"
+    shared.write_text(UBS_DAY.read_text().replace("9930684BN1091558", "9930684BN1183885"))
+    again = tmp_path / "downloaded-twice.xml"
+    again.write_text(shared.read_text())
+
+    result = _import([shared, again], _ledger(tmp_path), tmp_path / "staging")
+    assert [d.meta["ubs_ref"] for d in result.drafts] == ["9930684BN1183885"] * 2
+
+
+def test_import_places_each_statement_under_its_account(tmp_path: Path) -> None:
+    out = tmp_path / "staging"
+    bank, wise = importing.run([WISE_EUR, UBS_DAY], _ledger(tmp_path), out_dir=out, cfg=_CFG)
+    assert (bank.source, wise.source) == (str(UBS_DAY), str(WISE_EUR))
+    assert bank.out_path is not None and bank.out_path.name.endswith("-ubs.bean")
+    assert wise.out_path is not None and wise.out_path.name.endswith("-wise.bean")
+
+
+def test_import_refuses_a_statement_no_account_claims(tmp_path: Path) -> None:
+    out = tmp_path / "staging"
     other = config.Config(import_ubs=config.UbsImport(iban="CH5604835012345678009"))
-    with pytest.raises(ValueError, match=r"not a camt\.053 or MT940 statement for"):
-        importing.run_ubs(UBS_DAY, _ledger(tmp_path), out_dir=tmp_path / "staging", cfg=other)
-    with pytest.raises(ValueError, match=r"wise-eur-2026-08\.xml is not a camt\.053"):
-        importing.run_ubs(
-            [UBS_DAY, WISE_EUR], _ledger(tmp_path), out_dir=tmp_path / "staging", cfg=_CFG
-        )
+    with pytest.raises(ValueError, match=r"not a statement for any account.*\[import\.ubs\]"):
+        importing.run([UBS_DAY], _ledger(tmp_path), out_dir=out, cfg=other)
+    # Placed before any is drafted: the one UBS does claim is not staged either.
+    ubs_only = config.Config(import_ubs=_CFG.import_ubs)
+    with pytest.raises(ValueError, match=r"wise-eur-2026-08\.xml is not a statement for any"):
+        importing.run([UBS_DAY, WISE_EUR], _ledger(tmp_path), out_dir=out, cfg=ubs_only)
+    assert not out.exists()
+    with pytest.raises(ValueError, match="configured: none"):
+        importing.run([UBS_DAY], _ledger(tmp_path), out_dir=out, cfg=config.Config())
+
+
+def test_import_refuses_a_statement_two_accounts_claim(tmp_path: Path) -> None:
+    # The start of an IBAN is enough to claim a statement, so "BE" claims Wise's too.
+    twice = config.Config(
+        import_ubs=config.UbsImport(iban="BE", currency="EUR"), import_wise=config.WiseImport()
+    )
+    with pytest.raises(ValueError, match=r"fits \[import\.ubs\] and \[import\.wise\]"):
+        importing.run([WISE_EUR], _ledger(tmp_path), out_dir=tmp_path / "staging", cfg=twice)
 
 
 def test_run_wise_reads_the_camt_download(tmp_path: Path) -> None:
@@ -124,19 +163,37 @@ def test_cli_imports_camt_statements(tmp_path: Path, monkeypatch: pytest.MonkeyP
 
     ubs = runner.invoke(
         app,
-        ["import", "ubs", "statements/ubs-2026-07-03.xml", "statements/ubs-2026.mt940", "--json"],
+        ["import", "statements/ubs-2026-07-03.xml", "statements/ubs-2026.mt940", "--json"],
     )
     assert ubs.exit_code == 0, ubs.output
-    payload = json.loads(ubs.output)
+    (payload,) = json.loads(ubs.output)["imports"]
     july = [d["payee"] for d in payload["drafts"] if d["date"] == "2026-07-03"]
     assert july == ["GOOGLE *SVCSmuster.", "Google Workspace muster"]
     assert len(payload["balances"]) == 1
 
-    wise = runner.invoke(app, ["import", "wise", "statements/wise-eur-2026-08.xml"])
+    wise = runner.invoke(app, ["import", "statements/wise-eur-2026-08.xml"])
     assert wise.exit_code == 0, wise.output
     assert "^INV2026015" in wise.output  # the payment cleared the open export invoice
     assert "Foreign SaaS DUBLIN  → booked 2026-08-12" in wise.output
     assert "Closing balance assertion: 2026-09-01 398.22 EUR" in wise.output
 
-    missing = runner.invoke(app, ["import", "ubs", "statements/ubs-2026-07-03.xml", "nope.xml"])
+    missing = runner.invoke(app, ["import", "statements/ubs-2026-07-03.xml", "nope.xml"])
     assert missing.exit_code == 1 and "statement not found: nope.xml" in missing.output
+
+    # Two accounts in one command, options first, and the explicit spelling.
+    both = runner.invoke(
+        app,
+        ["import", "--json", "statements/wise-eur-2026-08.xml", "statements/ubs-2026-07-03.xml"],
+    )
+    assert both.exit_code == 0, both.output
+    assert [Path(i["staging_file"]).name[11:] for i in json.loads(both.output)["imports"]] == [
+        "ubs-2.bean",
+        "wise-2.bean",
+    ]
+    assert runner.invoke(app, ["import", "files", "statements/ubs-2026.mt940"]).exit_code == 0
+    assert runner.invoke(app, ["import", "wise", "statements/wise-eur-2026-08.xml"]).exit_code == 0
+    assert "quints import <statement>" in runner.invoke(app, ["import", "--help"]).output
+
+    stranger = runner.invoke(app, ["import", "quints.toml", "--json"])
+    assert stranger.exit_code == 1
+    assert "not a statement for any account" in json.loads(stranger.output)["errors"][0]["message"]
