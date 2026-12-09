@@ -51,6 +51,19 @@ entries = merge_conversions(
 )
 ```
 
+In a beangulp `import_config.py`, pass the merge as a hook:
+
+```python
+import beangulp
+from beangulp_wise import merge_conversions_hook
+
+beangulp.Ingest([importer], hooks=[merge_conversions_hook])()
+```
+
+The joined transaction is listed under the statement of the balance the money
+left. The same hook joins the legs that
+[beangulp-camt](https://pypi.org/project/beangulp-camt/)'s `WiseImporter` marks.
+
 ## Fetching statements (SCA)
 
 Statement endpoints are protected by Strong Customer Authentication: Wise
