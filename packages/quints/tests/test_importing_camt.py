@@ -5,6 +5,7 @@ show run here on the same files.
 """
 
 import json
+import re
 import shutil
 from datetime import date
 from decimal import Decimal
@@ -192,7 +193,9 @@ def test_cli_imports_camt_statements(tmp_path: Path, monkeypatch: pytest.MonkeyP
     ]
     assert runner.invoke(app, ["import", "files", "statements/ubs-2026.mt940"]).exit_code == 0
     assert runner.invoke(app, ["import", "wise", "statements/wise-eur-2026-08.xml"]).exit_code == 0
-    assert "quints import <statement>" in runner.invoke(app, ["import", "--help"]).output
+    # GitHub Actions makes rich colour the help: compare the text, not the styling.
+    styled = runner.invoke(app, ["import", "--help"], terminal_width=200).output
+    assert "quints import <statement>" in re.sub(r"\x1b\[[0-9;]*m", "", styled)
 
     stranger = runner.invoke(app, ["import", "quints.toml", "--json"])
     assert stranger.exit_code == 1
