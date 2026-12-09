@@ -119,7 +119,8 @@ def chf_value(txn: data.Transaction, price_map: bc_prices.PriceMap) -> Decimal:
 
 
 def find(ledger_path: Path, where: str, cfg: config.Config) -> Voucher:
-    """The transaction at ``where`` — ``FILE:LINE``, as ``quints check`` prints it.
+    """The transaction at ``where`` — ``FILE:LINE``, as ``quints check`` prints it
+    or as the shell completes it from the working directory.
 
     Raises :class:`ValueError` for anything a voucher must not be written for.
     """
@@ -129,12 +130,15 @@ def find(ledger_path: Path, where: str, cfg: config.Config) -> Voucher:
             f"{where!r} is not FILE:LINE — name the transaction as `quints check` does, "
             "e.g. books/2026.bean:27"
         )
-    path = diagnostics.absolute(name, ledger_path.parent).resolve()
+    # `quints check` prints paths from the repository root, or from the checkout on
+    # a CI runner; a person in the books' folder types them from where they are.
+    paths = (diagnostics.absolute(name, ledger_path.parent).resolve(), Path(name).resolve())
     entries, _ = ledger.load_entries(ledger_path)
     txns = [e for e in entries if isinstance(e, data.Transaction)]
     txn = next(
         (
             e
+            for path in paths
             for e in txns
             if e.meta.get("lineno") == int(line)
             and Path(str(e.meta.get("filename"))).resolve() == path

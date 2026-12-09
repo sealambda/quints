@@ -47,7 +47,7 @@ quints check --review
 
 The entry is listed as [`document-missing`](../reference/diagnostics.md#document-missing),
 with the file and line it starts at: `books/2026.bean:41`. That is how you
-name it in the next step.
+name it in the next step. A path from the folder you are in works too.
 
 ## 4. Write the voucher
 
