@@ -21,6 +21,9 @@ formatters:
 nix fmt          # apply the formatters (typos rewrites in place: see _typos.toml)
 ```
 
+`AGENTS.md` is the short form of this guide for coding agents. Claude Code
+reads it through `CLAUDE.md`.
+
 ## The quality gate
 
 `make check` is the gate for the Python code. The local pre-finish hook runs
@@ -128,12 +131,13 @@ failure that matters. Adapted from NASA/JPL's "Power of Ten":
 `quints` is layered, declared in the root `pyproject.toml` and enforced by
 import-linter. A module may only import from layers below its own:
 
-1. `cli`, `fava`, `plugins` — entrypoints
-2. `settlement`, `report_pdf`, `match`, `importing`, `init`, `closing`,
-   `liability`, `audit`, `changes`, `digest`, `bundle` — orchestration
-3. `mwst`, `kmu`, `vat`, `fx`, `prices`, `inbox`, `payables`, `receivables`,
-   `invoice` — domain
-4. `config`, `ledger`, `ui`, `diagnostics` — foundation
+1. entrypoints: `cli`, `fava`, `lsp`, `plugins`
+2. orchestration: what a command does, e.g. `settlement`, `importing`, `closing`
+3. domain: the rules, e.g. `mwst`, `kmu`, `invoice`
+4. foundation: `config`, `ledger`, `ui`, `diagnostics`
+
+`[tool.importlinter]` in the root `pyproject.toml` lists every module's layer.
+It is the only full list, so it can't go stale.
 
 The contract is exhaustive: a new module must be placed in a layer or the gate
 fails. Command logic stays presentation-free — a `compute` returns dataclasses,
