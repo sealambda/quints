@@ -53,6 +53,7 @@ books, [Getting started](getting-started.md) opens with
 | Take an advance before the invoice is dated | a pro forma, then `quints invoice` | [Get paid before you invoice](guides/pro-forma.md) |
 | Pick QRR or SCOR for your QR-bills | `issuer.yaml` → `bank.<CCY>` | [Payment references](guides/payment-references.md) |
 | Check an IBAN and its BIC | `quints iban` | [Invoicing](guides/invoicing.md) |
+| Document an expense with a lost receipt | `quints replacement-voucher <file:line>` | [Document an expense with a lost receipt](guides/replacement-voucher.md) |
 | See who owes you | `quints receivables` | [Allocate customer payments](guides/receivables.md) |
 | Remind overdue invoices | `quints receivables --remind` | [Allocate customer payments](guides/receivables.md#remind-what-is-overdue) |
 | Year-end statements | `quints report statements --year 2026` | [Statutory reports](guides/reports.md) |

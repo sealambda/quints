@@ -280,6 +280,10 @@ class Config:
     depreciation_method: str = "direct"  # or "indirect": credit a Wertberichtigung account
     depreciation_prorata: str = "full"  # or "months" in the year of acquisition
     receivable_review_days: int = 90  # open longer at the year end → Delkredere review
+    # [replacement_voucher] — house limits for vouchers that stand in for a lost
+    # receipt, not law: above either, `quints check` warns.
+    voucher_max_amount: Decimal = Decimal("20")  # per voucher, gross, in CHF
+    voucher_max_per_year: int = 10  # vouchers per calendar year
     # [import.*] — statement importers (plan 2); None = not configured
     import_ubs: UbsImport | None = None
     import_yapeal: YapealImport | None = None
@@ -500,6 +504,7 @@ _SCHEMA: dict[str, dict[str, str]] = {
         "prorata": "str",
         "receivable_review_days": "int",
     },
+    "replacement_voucher": {"max_amount": "number", "max_per_year": "int"},
     "import": {"ubs": "table", "yapeal": "table", "wise": "table", "stripe": "table"},
     "import.ubs": _BANK_IMPORT,
     "import.yapeal": _BANK_IMPORT,
@@ -719,6 +724,15 @@ def _from_mapping(raw: dict[str, object]) -> Config:
     take(close, "method", "depreciation_method")
     take(close, "prorata", "depreciation_prorata")
     take(close, "receivable_review_days", "receivable_review_days")
+    voucher = section("replacement_voucher")
+    if "max_amount" in voucher:
+        try:
+            updates["voucher_max_amount"] = Decimal(str(voucher["max_amount"]))
+        except InvalidOperation:
+            raise ConfigError(
+                f"[replacement_voucher] max_amount {voucher['max_amount']!r} is not a number"
+            ) from None
+    take(voucher, "max_per_year", "voucher_max_per_year")
     updates.update(_import_sections(raw))
     return replace(cfg, **updates)
 

@@ -9,6 +9,8 @@
 ; `bean-check main.bean` and `fava main.bean` work too.
 
 plugin "quints.plugins.kmu" ":CH:GmbH:"
+; A #replacement-voucher entry keeps its voucher and carries no input VAT.
+plugin "quints.plugins.replacement_voucher" "Assets:CH:GmbH:Tax:InputVAT"
 plugin "fava.plugins.link_documents"
 ; The same entry booked twice is an error (a statement imported twice).
 plugin "beancount.plugins.noduplicates"

@@ -272,6 +272,8 @@ LOADER_CODES = {
     "BalanceError": "ledger-balance",
     "CompareError": "ledger-duplicate",
     "KmuError": "kmu-missing",
+    "VoucherInputVatError": "voucher-input-vat",
+    "VoucherUnlinkedError": "voucher-unlinked",
 }
 
 

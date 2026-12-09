@@ -1985,6 +1985,105 @@ def inbox(
     inbox_mod.render(docs)
 
 
+@app.command("replacement-voucher", rich_help_panel=PANEL_BANK)
+def replacement_voucher(
+    entry: str = typer.Argument(
+        ...,
+        metavar="FILE:LINE",
+        help="The transaction, as `quints check` names it, e.g. books/2026.bean:27.",
+    ),
+    claimant: str | None = typer.Option(None, "--claimant", help="Who incurred the expense."),
+    purpose: str | None = typer.Option(
+        None,
+        "--purpose",
+        help="What was bought and its business purpose (the trip, the client, the event).",
+    ),
+    reason: str | None = typer.Option(
+        None, "--reason", help="Why there is no receipt (lost on the trip, machine without one)."
+    ),
+    payment_proof: str | None = typer.Option(
+        None,
+        "--payment-proof",
+        help="What evidences the payment: a reference or a path, "
+        "e.g. the card statement and its line.",
+    ),
+    lang: str | None = typer.Option(
+        None,
+        "--lang",
+        "-l",
+        help="Voucher language: de, fr or it "
+        "(default: [report] language when it is one of them, else de).",
+    ),
+    on: str | None = typer.Option(
+        None, "--date", metavar="YYYY-MM-DD", help="The voucher's date (default: today)."
+    ),
+    confirm_over_limit: bool = typer.Option(
+        False,
+        "--confirm-over-limit",
+        help="Confirm a voucher above [replacement_voucher] max_amount.",
+    ),
+    file: Path = _file_option(),
+):
+    """Write a replacement voucher (Eigenbeleg) for one expense whose receipt is gone.
+
+    One PDF for one transaction, in German, French or Italian, for the person
+    who paid to sign. It is filed under documents/, and the transaction gets
+    the #replacement-voucher tag, a ^RV link, `document:` and `payment_proof:`.
+    Refused when the transaction posts input VAT: none is reclaimed on a
+    replacement voucher (Art. 26 MWSTG / LTVA / LIVA). Asks for what is not
+    passed as a flag. A person attests these answers: look for a duplicate of
+    the receipt first.
+    """
+    from . import replacement_voucher as rv
+
+    _require_ledger(file)
+    cfg = config_mod.get()
+    if lang is not None and lang not in rv.LABELS:
+        raise ValueError(
+            f"--lang {lang}: a replacement voucher is printed in {', '.join(rv.LABELS)}"
+        )
+    lang = lang or (cfg.report_language if cfg.report_language in rv.LABELS else "de")
+    voucher = rv.find(file, entry, cfg)
+    try:
+        answers = {
+            key: (given or "").strip() or typer.prompt(question).strip()
+            for key, given, question in (
+                ("claimant", claimant, "Who incurred the expense"),
+                ("purpose", purpose, "What was bought, and for which business purpose"),
+                ("reason", reason, "Why there is no receipt"),
+                ("payment_proof", payment_proof, "What evidences the payment"),
+            )
+        }
+        if empty := [f"--{key.replace('_', '-')}" for key, value in answers.items() if not value]:
+            raise ValueError(f"{', '.join(empty)}: empty — the claimant states each of the four")
+        if voucher.chf > cfg.voucher_max_amount:
+            typer.secho(
+                f"WARNING: CHF {voucher.chf:.2f} is above the replacement-voucher limit of "
+                f"CHF {cfg.voucher_max_amount:.2f} ([replacement_voucher] max_amount). An "
+                "auditor will ask about it: look for a duplicate of the receipt first.",
+                fg="yellow",
+                err=True,
+            )
+            if not confirm_over_limit and not typer.confirm("Write the voucher anyway?", err=True):
+                _fail("not confirmed: nothing was written.")
+    except typer.Abort:
+        # A prompt with nobody to answer it: an agent, a script, CI.
+        _fail(
+            "a question was left unanswered and nothing was written. Not at a terminal? "
+            "Pass --claimant, --purpose, --reason and --payment-proof, and "
+            "--confirm-over-limit for an amount above the limit."
+        )
+    path = rv.issue(
+        file, voucher, **answers, lang=lang, on=_parse_date(on) if on else Date.today(), cfg=cfg
+    )
+    ui.console.print(
+        f"[ok]Wrote[/] {_relative(path)}  ·  {voucher.number}  ·  "
+        f"{voucher.currency} {voucher.amount:.2f}\n"
+        f"Tagged {entry} #{rv.TAG} and linked the voucher. "
+        "The claimant signs it; `quints check` validates the entry."
+    )
+
+
 @app.command(rich_help_panel=PANEL_BANK)
 def iban(
     number: str | None = typer.Argument(
