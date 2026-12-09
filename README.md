@@ -155,7 +155,7 @@ setup. Installing `quints` pulls in the other six.
 | Package | What it does |
 |---|---|
 | [`quints`](packages/quints) | the CLI: VAT, invoicing, statements, importing into staging, a Fava extension |
-| [`beangulp-camt`](packages/beangulp-camt) | beangulp importers for ISO 20022 camt.053 bank statements (UBS and other Swiss banks, Wise) |
+| [`beangulp-camt`](packages/beangulp-camt) | beangulp importers for ISO 20022 bank statements (camt.053, camt.052, camt.054) of any bank, with UBS and Wise specialisations |
 | [`beangulp-mt940`](packages/beangulp-mt940) | beangulp importer for SWIFT MT940 bank statements (UBS et al.) |
 | [`beangulp-yapeal`](packages/beangulp-yapeal) | beangulp importer for Yapeal CSV bank statements |
 | [`beangulp-wise`](packages/beangulp-wise) | beangulp importer for Wise balance statements, with an SCA-capable API client |

@@ -67,8 +67,11 @@ booking date, MT940 drafts the value date. A collective credit that
 camt.053 breaks down is drafted as one draft per payment, so each can
 clear its own invoice.
 
-Swiss banks deliver camt.053 to one standard,[^sps] so a statement from
-another bank should read the same way. Only UBS statements are tested.
+A statement from another bank is read as ISO 20022 defines it, which the
+Swiss guideline builds on.[^sps] You name no bank: the statement says who
+issued it. A UBS statement gets one thing more, the merchant of a card
+payment, which UBS names only in its booking text. Only UBS statements are
+tested.
 
 ## Yapeal (CSV)
 
@@ -258,4 +261,4 @@ them with `document:` metadata on the transaction.
   content.
 
 [^bezug]: Art. 45 Abs. 2 Bst. b MWSTG, [SR 641.20](https://www.fedlex.admin.ch/eli/cc/2009/615/de#art_45).
-[^sps]: Swiss Payment Standards, Implementation Guidelines für Cash Management (camt.052, camt.053, camt.054). [SIX](https://www.six-group.com/dam/download/banking-services/standardization/sps/ig-cash-management-sps2021-de.pdf).
+[^sps]: Swiss Payment Standards, Schweizer Implementation Guidelines für Kunde-Bank-Meldungen (Reports): camt.052, camt.053, camt.054. SPS 2026, Version 2.3, gültig per 14. November 2026. [SIX](https://www.six-group.com/dam/download/banking-services/standardization/sps/ig-cash-management-sps-2026-de.pdf).
