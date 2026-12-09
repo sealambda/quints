@@ -51,7 +51,7 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
       - run: uv sync --locked --all-packages
-      - run: uv run pytest packages -q
+      - run: make test
       # Weekly: many more generated cases, and legal sources nobody has
       # re-read for a year fail the run.
       - name: Property tests, deep profile
@@ -59,6 +59,28 @@ jobs:
         env:
           QUINTS_WEEKLY: "1"
         run: uv run pytest packages/quints/tests/test_properties.py -q
+
+  # A pull request's own lines: 90% of those it changes are run by a test.
+  coverage:
+    name: Coverage of changed lines
+    if: ${{ github.event_name == 'pull_request' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # diff-cover compares with the base branch.
+          fetch-depth: 0
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          python-version: "3.14"
+      - run: uv sync --locked --all-packages
+      - run: make cover
+        env:
+          BASE: origin/${{ github.base_ref }}
 
   # The check action on books `quints init` scaffolds, with this branch's
   # wheels: it passes on them and fails once they are broken. The pytest

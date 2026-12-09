@@ -35,7 +35,8 @@ Useful subsets:
 ```bash
 make static      # the gate minus tests
 make format      # apply ruff autofixes (format + safe lint fixes)
-make test        # uv run pytest packages -q
+make test        # pytest, in parallel and in a random order
+make cover       # the same, then coverage of the lines your branch changes
 ```
 
 CI runs on GitHub-hosted runners and does more than `make check`. Each job
@@ -45,6 +46,7 @@ calls one command that you can run on a fresh clone:
 | --------------------------- | ---------------------------------------------------------- |
 | Static checks               | `uv sync --locked --all-packages && make static`           |
 | Tests (Python 3.11 to 3.14) | `uv sync --locked --all-packages && make test`             |
+| Coverage of changed lines   | `make cover` (pull requests only)                          |
 | Dependency audit            | `make audit` (needs the network)                           |
 | PDF/A and PDF/UA validation | `make pdfcheck` (needs Docker)                             |
 | Build distributions and test the wheels | `make wheel-test`                              |
@@ -56,6 +58,10 @@ calls one command that you can run on a fresh clone:
 `--locked` fails the job when `uv.lock` no longer matches the `pyproject.toml`
 files: run `uv lock` and commit the result. `make audit` asks OSV for known
 vulnerabilities in what `uv.lock` pins.
+
+`make cover` fails when a test runs less than 90% of the lines your branch
+changes, compared with `origin/main` (`BASE=<branch> make cover` for another
+base). It has no floor for the whole code base.
 
 `make wheel-test` builds every distribution, installs the wheels into
 `.venv-wheels` and runs the suite on them: a template, a font or a `py.typed`
@@ -90,7 +96,11 @@ What each tool guards:
   `pyproject.toml`; undeclared or unused ones fail.
 - **vulture** — dead code.
 - **pytest** — the suite stays fast: no network, no sleeps. Fixtures and the
-  example project stand in for live services.
+  example project stand in for live services. It runs in parallel and in a
+  random order, so a test can't lean on the one before it: no state left in a
+  module, the working directory or the environment. A failing run prints its
+  seed: `uv run pytest packages -p no:xdist -p randomly --randomly-seed=<seed>`
+  repeats the order. A test that takes over 60 seconds is stopped as hung.
 
 GitHub secret scanning and push protection guard this repository against
 leaked secrets. CI has no secret scan of its own.

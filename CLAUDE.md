@@ -45,7 +45,8 @@ import each other or `quints`.
   ones.
 - Each package declares its own dependencies in its own `pyproject.toml`;
   deptry fails on undeclared or unused ones.
-- The test suite runs in ~2s. Keep it that way — no network, no sleeps.
+- The test suite runs in ~5s (`make test`: parallel, random order). Keep it
+  that way — no network, no sleeps, no state shared between tests.
 - Docs (`docs/`): follow CONTRIBUTING.md § Writing docs. Pages are job-first
   steps from the company's point of view, open with an "applies if" block
   (legal form, VAT status, method, period), and cite sources as footnotes.

@@ -4,13 +4,13 @@
 
 PKG_DIRS := packages/quints packages/beangulp-camt packages/beangulp-mt940 packages/beangulp-stripe packages/beangulp-wise packages/beangulp-yapeal packages/beanprice-bazg
 
-.PHONY: check static test format typebaseline audit release-check wheel-test docs docs-serve docs-lint legal-links media pdfcheck
+.PHONY: check static test cover format typebaseline audit release-check wheel-test docs docs-serve docs-lint legal-links media pdfcheck
 
 check: static test
 
 static:
 	uv run ruff format --check .
-	uv run ruff check .
+	uv run ruff check --output-format concise .
 	uv run basedpyright
 	uv run lint-imports
 	@for p in $(PKG_DIRS); do \
@@ -19,8 +19,21 @@ static:
 	done
 	uv run vulture
 
+# In parallel, and in a random order (pytest-randomly): a test that passes only
+# after another one fails here. The run prints its seed: repeat an order with
+# `-p randomly -p no:xdist --randomly-seed=<seed>`, or switch it off with
+# `-p no:randomly`. Short tracebacks and three failures at most keep a broken
+# run readable, for a person and for an agent.
+PYTEST := pytest packages -q --tb=short --maxfail=3 -n auto
+
 test:
-	uv run pytest packages -q
+	uv run $(PYTEST)
+
+# The share of the lines this branch changes that a test runs: 90% or more.
+# BASE is the branch to compare with (CI sets the pull request's base).
+cover:
+	uv run $(PYTEST) --cov --cov-report=xml --cov-report=term:skip-covered
+	uv run diff-cover coverage.xml --compare-branch "$${BASE:-origin/main}" --fail-under 90
 
 # Apply all auto-fixes (what the PostToolUse hook does per-file).
 format:
@@ -55,7 +68,7 @@ wheel-test:
 	uv sync --locked --all-packages --no-install-workspace
 	uv pip install --python .venv-wheels --no-deps dist/*.whl
 	uv run --no-sync quints --version
-	uv run --no-sync pytest packages -q
+	uv run --no-sync $(PYTEST)
 
 # Docs site (Zensical → site/). Every quints command in docs/ and README.md
 # is executed by tests/test_docs.py — `make check` guards the content,
