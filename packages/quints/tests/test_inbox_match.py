@@ -62,7 +62,7 @@ def test_inbox_inventory(tmp_path: Path) -> None:
 
 STAGING = """
 2026-07-10 * "ACME AG" "QR payment"
-  ubs_ref: "X {qrr}"
+  bank_ref: "X {qrr}"
   Assets:CH:GmbH:Current:UBS:CHF   5059.10 CHF
   Expenses:CH:GmbH:FIXME          -5059.10 CHF
 

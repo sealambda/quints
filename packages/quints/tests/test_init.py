@@ -443,7 +443,7 @@ def test_agent_payload_is_loaded_and_accurate():
     assert "quints import stripe" not in agents  # only the configured roster
     bare = _files(init.Answers())["AGENTS.md"]
     assert "Sample data" not in bare
-    assert "quints.toml` (supported: ubs, yapeal, wise, stripe)" in bare
+    assert "quints.toml` (supported: bank.<yours>, yapeal, wise, stripe)" in bare
 
 
 PLUGIN = Path(init.__file__).parent / "agent_plugin"

@@ -518,9 +518,9 @@ def _bank_accounts(entries: data.Directives, cfg: config.Config, upto: Date) -> 
                 found.add(e.account)
         elif isinstance(e, data.Close) and e.date <= upto:
             closed.add(e.account)
-    for importer in (cfg.import_ubs, cfg.import_yapeal):
-        if importer is not None:
-            found.add(importer.account)
+    found.update(bank.account for bank in cfg.import_banks)
+    if cfg.import_yapeal is not None:
+        found.add(cfg.import_yapeal.account)
     for multi in (cfg.import_wise, cfg.import_stripe):
         if multi is not None:
             found.update(multi.account_map.values())

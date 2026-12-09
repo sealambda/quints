@@ -104,9 +104,9 @@ def test_statements_pdf_lists_loader_errors_once(tmp_path: Path) -> None:
 
 
 def test_import_says_dedup_is_unreliable(tmp_path: Path) -> None:
-    cfg = config.Config(import_ubs=config.UbsImport(iban="CH9300762011623852957"))
-    result = importing.run_ubs(
-        FIXTURES / "transactions.mt940", _broken(tmp_path), out_dir=tmp_path / "s", cfg=cfg
+    bank = config.BankImport("ubs", "Assets:CH:GmbH:Current:UBS:CHF", iban="CH9300762011623852957")
+    result = importing.run_bank(
+        bank, FIXTURES / "transactions.mt940", _broken(tmp_path), out_dir=tmp_path / "s"
     )
     assert any("acounts.bean" in v.message for v in result.violations)
 
@@ -156,7 +156,10 @@ def test_cli_reports_render_and_list_loader_errors(
 def test_cli_import_warns_dedup_unreliable(tmp_path: Path) -> None:
     led = _broken(tmp_path)
     toml = tmp_path / "quints.toml"
-    toml.write_text('[import.ubs]\niban = "CH9300762011623852957"\n')
+    toml.write_text(
+        '[import.bank.ubs]\naccount = "Assets:CH:GmbH:Current:UBS:CHF"\n'
+        'iban = "CH9300762011623852957"\n'
+    )
     argv = ["--config", str(toml), "import", str(FIXTURES / "transactions.mt940")]
     res = runner.invoke(app, [*argv, "--out", str(tmp_path / "s"), "-f", str(led)])
     assert res.exit_code == 0, res.output

@@ -23,11 +23,14 @@ UBS_YEAR = EXAMPLES / "statements" / "ubs-2026.mt940"
 WISE_EUR = EXAMPLES / "statements" / "wise-eur-2026-08.xml"
 
 _UBS = "Assets:CH:GmbH:Current:UBS:CHF"
+_BANK = config.BankImport(
+    name="ubs",
+    account=_UBS,
+    iban="CH93 0076 2011 6238 5295 7",
+    rules=((r"google workspace", "Liabilities:CH:GmbH:Payable:Trade", "*"),),
+)
 _CFG = config.Config(
-    import_ubs=config.UbsImport(
-        iban="CH93 0076 2011 6238 5295 7",
-        rules=((r"google workspace", "Liabilities:CH:GmbH:Payable:Trade", "*"),),
-    ),
+    import_banks=(_BANK,),
     import_wise=config.WiseImport(
         rules=(("cloudflare", "Expenses:CH:GmbH:IT:Hosting", "!"),),
     ),
@@ -51,7 +54,7 @@ def test_import_reads_a_camt_day(tmp_path: Path) -> None:
     result = _import([UBS_DAY], _ledger(tmp_path), tmp_path / "staging")
 
     # Dated by booking date; the merchant comes out of the booking text.
-    assert [(d.date, d.payee, d.meta["ubs_ref"], d.flag) for d in result.drafts] == [
+    assert [(d.date, d.payee, d.meta["bank_ref"], d.flag) for d in result.drafts] == [
         (date(2026, 7, 3), "GOOGLE *SVCSmuster.", "9930684BN1183885", "!"),
         (date(2026, 7, 3), "Google Workspace muster", "9930684BN1091558", "*"),
     ]
@@ -74,13 +77,13 @@ def test_import_drafts_a_booking_once_across_camt_and_mt940(tmp_path: Path) -> N
     booked = _ledger(
         tmp_path,
         '2026-07-01 * "Google Workspace"\n'
-        '    ubs_ref: "9930684BN1091558"\n'
+        '    bank_ref: "9930684BN1091558"\n'
         f"    {_UBS}  -54.48 CHF\n"
         "    Equity:Opening\n",
     )
     again = _import([UBS_DAY], booked, out / "c")
     assert again.skipped_ref == 1
-    assert [d.meta["ubs_ref"] for d in again.drafts] == ["9930684BN1183885"]
+    assert [d.meta["bank_ref"] for d in again.drafts] == ["9930684BN1183885"]
 
 
 def test_import_counts_a_reference_two_entries_of_one_file_share(tmp_path: Path) -> None:
@@ -91,7 +94,7 @@ def test_import_counts_a_reference_two_entries_of_one_file_share(tmp_path: Path)
     again.write_text(shared.read_text())
 
     result = _import([shared, again], _ledger(tmp_path), tmp_path / "staging")
-    assert [d.meta["ubs_ref"] for d in result.drafts] == ["9930684BN1183885"] * 2
+    assert [d.meta["bank_ref"] for d in result.drafts] == ["9930684BN1183885"] * 2
 
 
 def test_import_places_each_statement_under_its_account(tmp_path: Path) -> None:
@@ -104,25 +107,26 @@ def test_import_places_each_statement_under_its_account(tmp_path: Path) -> None:
 
 def test_import_refuses_a_statement_no_account_claims(tmp_path: Path) -> None:
     out = tmp_path / "staging"
-    other = config.Config(import_ubs=config.UbsImport(iban="CH5604835012345678009"))
-    with pytest.raises(ValueError, match=r"not a statement for any account.*\[import\.ubs\]"):
+    other = config.Config(
+        import_banks=(config.BankImport("other", _UBS, iban="CH5604835012345678009"),)
+    )
+    with pytest.raises(
+        ValueError, match=r"not a statement for any account.*\[import\.bank\.other\]"
+    ):
         importing.run([UBS_DAY], _ledger(tmp_path), out_dir=out, cfg=other)
-    # Placed before any is drafted: the one UBS does claim is not staged either.
-    ubs_only = config.Config(import_ubs=_CFG.import_ubs)
+    # Placed before any is drafted: the one the bank does claim is not staged either.
+    bank_only = config.Config(import_banks=(_BANK,))
     with pytest.raises(ValueError, match=r"wise-eur-2026-08\.xml is not a statement for any"):
-        importing.run([UBS_DAY, WISE_EUR], _ledger(tmp_path), out_dir=out, cfg=ubs_only)
+        importing.run([UBS_DAY, WISE_EUR], _ledger(tmp_path), out_dir=out, cfg=bank_only)
     assert not out.exists()
     with pytest.raises(ValueError, match="configured: none"):
         importing.run([UBS_DAY], _ledger(tmp_path), out_dir=out, cfg=config.Config())
 
 
 def test_import_refuses_a_statement_two_accounts_claim(tmp_path: Path) -> None:
-    # The start of an IBAN is enough to claim a statement, so "BE" claims Wise's too.
-    twice = config.Config(
-        import_ubs=config.UbsImport(iban="BE", currency="EUR"), import_wise=config.WiseImport()
-    )
-    with pytest.raises(ValueError, match=r"fits \[import\.ubs\] and \[import\.wise\]"):
-        importing.run([WISE_EUR], _ledger(tmp_path), out_dir=tmp_path / "staging", cfg=twice)
+    twice = config.Config(import_banks=(_BANK, config.BankImport("copy", _UBS, iban=_BANK.iban)))
+    with pytest.raises(ValueError, match=r"fits \[import\.bank\.ubs\] and \[import\.bank\.copy\]"):
+        importing.run([UBS_DAY], _ledger(tmp_path), out_dir=tmp_path / "staging", cfg=twice)
 
 
 def test_run_wise_reads_the_camt_download(tmp_path: Path) -> None:

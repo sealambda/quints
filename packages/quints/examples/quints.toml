@@ -56,9 +56,11 @@ method = "direct"                   # or "indirect": credit a Wertberichtigung (
 prorata = "full"                    # or "months" in the year of acquisition
 receivable_review_days = 90         # open longer at year end → Delkredere review
 
-# UBS statements → staging/. '*' = booked as drafted, '!' = still
-# needs a VAT decision + linked document before it reaches your books.
-[import.ubs]
+# A bank account's statements (camt.053 or MT940) → staging/. '*' = booked
+# as drafted, '!' = still needs a VAT decision + linked document before it
+# reaches your books. The name after `bank.` is yours; add a section per
+# account, and `quints import <statement>` finds the one by its IBAN.
+[import.bank.ubs]
 account = "Assets:CH:GmbH:Current:UBS:CHF"
 iban = "CH9300762011623852957"   # your IBAN, as the statement names it
 rules = [

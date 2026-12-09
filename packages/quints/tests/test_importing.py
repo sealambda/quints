@@ -12,14 +12,18 @@ from quints import config, importing
 FIXTURE = Path(__file__).parent / "fixtures" / "transactions.mt940"
 
 _CFG = config.Config(
-    import_ubs=config.UbsImport(
-        iban="CH9300762011623852957",
-        rules=(
-            (r"\bacme\b", "Assets:CH:GmbH:Receivable:Trade", "*"),
-            (r"steuerverwaltung|\bestv\b", "Liabilities:CH:GmbH:Tax:PayableVAT", "*"),
-            (r"google workspace", "Liabilities:CH:GmbH:Payable:Trade", "*"),
-            (r"bkg\*|booking\.com", "Expenses:CH:GmbH:Travel:Transport", "!"),
-            (r"pixeltools", "Expenses:CH:GmbH:Marketing:Tools", "!"),
+    import_banks=(
+        config.BankImport(
+            name="ubs",
+            account="Assets:CH:GmbH:Current:UBS:CHF",
+            iban="CH9300762011623852957",
+            rules=(
+                (r"\bacme\b", "Assets:CH:GmbH:Receivable:Trade", "*"),
+                (r"steuerverwaltung|\bestv\b", "Liabilities:CH:GmbH:Tax:PayableVAT", "*"),
+                (r"google workspace", "Liabilities:CH:GmbH:Payable:Trade", "*"),
+                (r"bkg\*|booking\.com", "Expenses:CH:GmbH:Travel:Transport", "!"),
+                (r"pixeltools", "Expenses:CH:GmbH:Marketing:Tools", "!"),
+            ),
         ),
     ),
     import_wise=config.WiseImport(holder="Muster GmbH"),
@@ -32,7 +36,7 @@ def _import(statement: Path, ledger_file: Path, out_dir: Path) -> importing.Impo
     return result
 
 
-# One entry already imported (carries ubs_ref) and one legacy entry booked
+# One entry already imported (carries bank_ref) and one legacy entry booked
 # before the importer existed (no ref; matched by amount + date window).
 _LEDGER = """
 2024-01-01 open Assets:CH:GmbH:Current:UBS:CHF CHF
@@ -44,7 +48,7 @@ _LEDGER = """
     Income:CH:GmbH:Consulting:External:Domestic
 
 2026-05-13 * "Pixeltools" "Pixeltools Plus May"
-    ubs_ref: "9930635BN7487612"
+    bank_ref: "9930635BN7487612"
     Expenses:CH:GmbH:Marketing:Tools             40.86 CHF
     Assets:CH:GmbH:Current:UBS:CHF              -40.86 CHF
 """
@@ -67,8 +71,8 @@ def test_import_dedups_and_stages(tmp_path: Path) -> None:
 
     assert result.out_path is not None
     staged = result.out_path.read_text()
-    assert 'ubs_ref: "9902063AR6387321"' in staged  # share-capital draft
-    assert 'ubs_ref: "9930635BN7487612"' not in staged  # already imported
+    assert 'bank_ref: "9902063AR6387321"' in staged  # share-capital draft
+    assert 'bank_ref: "9930635BN7487612"' not in staged  # already imported
     assert "2027-01-01 balance Assets:CH:GmbH:Current:UBS:CHF" in staged
 
     # Re-running against a ledger containing the staged refs would skip them;
@@ -227,7 +231,7 @@ def test_match_receivables_by_qrr_and_scor() -> None:
 
     result = importing.ImportResult(source="test")
     result.drafts = [
-        _draft("ACME AG", "payment", "5059.10", {"ubs_ref": f"X1 {qrr}"}),
+        _draft("ACME AG", "payment", "5059.10", {"bank_ref": f"X1 {qrr}"}),
         _draft("ACME AG", f"ref {spaced_rf} paid thanks", "1000.00"),
         _draft("ACME AG", f"refund {qrr}", "-50.00"),  # outgoing → untouched
         _draft("Somebody", "unrelated", "12.00"),
@@ -302,7 +306,9 @@ def test_match_receivables_still_clears_a_legacy_qrr_payment() -> None:
 
     entries, _, _ = load_string(_RECV_LEDGER)
     result = importing.ImportResult(source="test")
-    result.drafts = [_draft("ACME AG", "payment", "5059.10", {"ubs_ref": legacy_qrr("ACME202606")})]
+    result.drafts = [
+        _draft("ACME AG", "payment", "5059.10", {"bank_ref": legacy_qrr("ACME202606")})
+    ]
     importing.match_receivables(result, entries, config.Config())
     assert [n for n, _ in result.receivable_matches] == ["ACME202606"]
 
@@ -318,7 +324,7 @@ def test_match_receivables_refuses_an_ambiguous_legacy_reference() -> None:
     entries, _, _ = load_string(_SUFFIX_LEDGER)
     assert legacy_qrr("ACAD202608") == legacy_qrr("ACAD202608B")
     result = importing.ImportResult(source="test")
-    result.drafts = [_draft("Academy", "payment", "500.00", {"ubs_ref": legacy_qrr("ACAD202608")})]
+    result.drafts = [_draft("Academy", "payment", "500.00", {"bank_ref": legacy_qrr("ACAD202608")})]
     importing.match_receivables(result, entries, config.Config())
     assert result.receivable_matches == []
     assert result.drafts[0].flag == "!"
@@ -341,7 +347,7 @@ def test_match_receivables_completes_a_cash_only_draft() -> None:
     result = importing.ImportResult(source="test")
     result.drafts = [
         data.Transaction(
-            meta={"ubs_ref": f"X1 {qrr}"},
+            meta={"bank_ref": f"X1 {qrr}"},
             date=date(2026, 7, 20),
             flag="!",
             payee="ACME AG",
@@ -469,7 +475,7 @@ _SHORT_LEDGER = """
 
 2026-04-08 * "ACME" "February received" ^ACME202602
     invoice: "ACME202602"
-    ubs_ref: "0630098TO1457669"
+    bank_ref: "0630098TO1457669"
     Assets:CH:GmbH:Current:UBS:CHF             5691.00 CHF
     Assets:CH:GmbH:Receivable:Trade
 """
@@ -679,9 +685,9 @@ def test_import_allocates_once_writes_the_note_and_stays_idempotent(tmp_path: Pa
 
     # Booked before the importer stamped refs: the legacy amount match catches it.
     ledger_file.write_text(
-        _SHORT_LEDGER.replace('    ubs_ref: "0630098TO1457669"\n', "")
+        _SHORT_LEDGER.replace('    bank_ref: "0630098TO1457669"\n', "")
         + "\n"
-        + booked.replace('  ubs_ref: "0130120TP1382853"\n', "")
+        + booked.replace('  bank_ref: "0130120TP1382853"\n', "")
     )
     legacy = _import(FIXTURE, ledger_file, tmp_path / "legacy")
     assert Decimal("4075.84") not in {_cash(d) for d in legacy.drafts}

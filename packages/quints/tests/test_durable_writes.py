@@ -56,7 +56,7 @@ def test_atomic_write_can_refuse_to_clobber(tmp_path: Path) -> None:
 
 # ── staging never overwrites ───────────────────────────────────────────────────
 
-_UBS = config.Config(import_ubs=config.UbsImport(iban="CH9300762011623852957"))
+_BANK = config.BankImport("ubs", "Assets:CH:GmbH:Current:UBS:CHF", iban="CH9300762011623852957")
 _LEDGER = "2024-01-01 open Assets:CH:GmbH:Current:UBS:CHF CHF\n"
 
 
@@ -64,8 +64,8 @@ def test_second_same_day_import_keeps_the_first_drafts(tmp_path: Path) -> None:
     led = tmp_path / "main.bean"
     led.write_text(_LEDGER)
     staging = tmp_path / "staging"
-    first = importing.run_ubs(FIXTURES / "transactions.mt940", led, staging, _UBS)
-    second = importing.run_ubs(FIXTURES / "transactions.mt940", led, staging, _UBS)
+    first = importing.run_bank(_BANK, FIXTURES / "transactions.mt940", led, staging)
+    second = importing.run_bank(_BANK, FIXTURES / "transactions.mt940", led, staging)
     assert first.out_path and second.out_path and first.out_path != second.out_path
     assert first.out_path.read_text() == second.out_path.read_text()  # nothing lost
     assert first.already_staged == []
@@ -76,7 +76,10 @@ def test_cli_import_warns_when_drafts_are_already_staged(tmp_path: Path) -> None
     led = tmp_path / "main.bean"
     led.write_text(_LEDGER)
     toml = tmp_path / "quints.toml"
-    toml.write_text('[import.ubs]\niban = "CH9300762011623852957"\n')
+    toml.write_text(
+        '[import.bank.ubs]\naccount = "Assets:CH:GmbH:Current:UBS:CHF"\n'
+        'iban = "CH9300762011623852957"\n'
+    )
     argv = ["--config", str(toml), "import", str(FIXTURES / "transactions.mt940")]
     argv += ["--out", str(tmp_path / "staging"), "-f", str(led)]
     assert runner.invoke(app, argv).exit_code == 0
