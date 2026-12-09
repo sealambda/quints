@@ -4,7 +4,9 @@ from datetime import date as Date
 from decimal import Decimal
 from pathlib import Path
 
+import beangulp
 import pytest
+from beancount import loader
 from beancount.core import data
 
 from beangulp_camt import Importer, WiseImporter
@@ -107,6 +109,15 @@ def test_extract_skips_references_already_in_ledger() -> None:
     again, _ = _split(_importer().extract(str(UBS), existing=[first[0], first[2]]))
     assert len(again) == len(first) - 2
     assert "9930005PH0000003/2" in {t.meta["camt_ref"] for t in again}
+
+
+def test_a_rule_matches_the_counterpartys_account(tmp_path: Path) -> None:
+    rules = ((r"CH5604835012345678009|12-345678-9", "Liabilities:Payable", "*"),)
+    # An account without an IBAN is matched by the id the bank gives.
+    iban, other = "<IBAN>CH5604835012345678009</IBAN>", "<Othr><Id>12-345678-9</Id></Othr>"
+    for statement in (str(UBS), _variant(tmp_path, UBS, (iban, other))):
+        txns, _ = _split(Importer(CASH, payee_rules=rules).extract(statement, existing=[]))
+        assert [t.payee for t in txns if len(t.postings) == 2] == ["Supplier GmbH"]
 
 
 def test_a_collective_booking_that_does_not_add_up_is_booked_whole(tmp_path: Path) -> None:
@@ -279,3 +290,51 @@ def test_wise_conversion_legs_are_marked_and_left_to_merge(tmp_path: Path) -> No
         "BALANCE-4000006",
     )
     assert len(leg.postings) == 1  # no rule applies to a conversion
+
+
+# ── under beangulp's own command line ────────────────────────────────────────
+
+
+def test_beangulp_routes_extracts_and_archives_a_folder(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """What an ``import_config.py`` gets: one importer per account, a folder of files."""
+    downloads = tmp_path / "downloads"
+    downloads.mkdir()
+    (downloads / "wise-eur.xml").write_bytes(WISE.read_bytes())
+    (downloads / "ubs-2026-01-05.xml").write_bytes(UBS.read_bytes())
+    # The next day on the account: the same payments again, under their own references.
+    next_day = _variant(tmp_path, UBS, ("9930005", "9930006"), ("2026-01-05", "2026-01-06"))
+    Path(next_day).rename(downloads / "ubs-2026-01-06.xml")
+    ingest = beangulp.Ingest([_importer(iban="CH9300762011623852957"), _wise()])
+
+    def run(*args: str) -> str:
+        ingest.cli.main(args=[*args], standalone_mode=False)
+        return capsys.readouterr().out
+
+    identified = run("identify", str(downloads))
+    assert identified.count("beangulp_camt.Importer") == 2
+    assert identified.count("beangulp_camt.WiseImporter") == 1
+
+    drafts = tmp_path / "drafts.beancount"
+    run("extract", str(downloads), "-o", str(drafts))
+    entries, _, _ = loader.load_file(str(drafts))
+    txns, balances = _split(entries)
+    by_account = {a: [t for t in txns if t.postings[0].account == a] for a in (CASH, WISE_EUR)}
+    # Both days in full: the second day's payments are not taken for the first's.
+    assert len(by_account[CASH]) == 12 and len(by_account[WISE_EUR]) == 6
+    commented = [line for line in drafts.read_text().splitlines()[1:] if line.startswith(";")]
+    assert commented == []  # beangulp marks a duplicate by commenting it out
+    assert {b.account for b in balances} == {CASH, WISE_EUR}
+
+    again = tmp_path / "again.beancount"
+    run("extract", str(downloads), "-e", str(drafts), "-o", str(again))
+    assert _split(loader.load_file(str(again))[0])[0] == []  # every reference is booked
+
+    (tmp_path / "documents").mkdir()
+    run("archive", str(downloads), "-o", str(tmp_path / "documents"))
+    assert sorted(p.relative_to(tmp_path).as_posix() for p in tmp_path.rglob("*statement.xml")) == [
+        "documents/Assets/Bank/Checking/2026-01-05.statement.xml",
+        "documents/Assets/Bank/Checking/2026-01-06.statement.xml",
+        "documents/Assets/Wise/EUR/2026-08-01.statement.xml",
+    ]
