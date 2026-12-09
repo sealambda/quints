@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Validate the sample invoices and statements against the standards they claim
-# (invoices PDF/A-3a, statements PDF/A-2a, all PDF/UA-1; see invoice/render.py
-# `_compile`) with veraPDF, the
+# Validate the sample invoices, statements and a replacement voucher against
+# the standards they claim (invoices PDF/A-3a, statements and voucher PDF/A-2a,
+# all PDF/UA-1; see invoice/render.py `_compile`) with veraPDF, the
 # reference validator. Typst accepting the export is not proof of conformance.
 # Entry point: `make pdfcheck`; CI runs it on every PR.
 #
@@ -27,6 +27,11 @@ trap 'rm -rf "$work"' EXIT
   quints invoice invoicing/invoices/acme-2026-07.yaml -o "$work/out/qr-bill.pdf" >/dev/null
   quints invoice invoicing/invoices/globex-2026-08.yaml -o "$work/out/export.pdf" >/dev/null
   quints report statements --year 2026 -o "$work/out/statements.pdf" >/dev/null
+  # The one sample expense with no input VAT leg; above the limit, hence the flag.
+  quints replacement-voucher "books/2026.bean:$(grep -n 'Treuhand Muster' books/2026.bean | cut -d: -f1)" \
+    --claimant "Ada Muster" --purpose "Bookkeeping" --reason "Receipt lost" \
+    --payment-proof "Bank statement" --confirm-over-limit >/dev/null
+  cp documents/Expenses/CH/GmbH/Admin/Bookkeeping/*.RV-2026-1.pdf "$work/out/voucher.pdf"
 )
 # veraPDF exits non-zero when any file fails a profile.
 verapdf() {
@@ -34,5 +39,5 @@ verapdf() {
 }
 # The invoices are A-3: they carry their Factur-X XML as an embedded file.
 verapdf -f 3a /data/qr-bill.pdf /data/export.pdf
-verapdf -f 2a /data/statements.pdf
-verapdf -f ua1 /data/qr-bill.pdf /data/export.pdf /data/statements.pdf
+verapdf -f 2a /data/statements.pdf /data/voucher.pdf
+verapdf -f ua1 /data/qr-bill.pdf /data/export.pdf /data/statements.pdf /data/voucher.pdf
