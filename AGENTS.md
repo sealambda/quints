@@ -10,7 +10,8 @@ uv sync --all-packages   # every package, editable, into .venv
 make check               # the whole gate
 ```
 
-- `make check` — ruff, basedpyright, import-linter, deptry, vulture, pytest.
+- `make check` — ruff, basedpyright, import-linter, deptry, vulture,
+  complexipy, pytest.
   CI and the Claude Code Stop hook run exactly this. Keep it green.
 - `make static` — the gate minus tests. `make format` — apply ruff autofixes.
 - `make test` — pytest, in parallel and in a random order. One test:
@@ -40,8 +41,9 @@ empty: keep it empty. Never run `make typebaseline` to bury an error.
   away. Fix the type, or narrow it where it is used.
 - No blanket `# type: ignore` or `# noqa`: ruff fails them. A suppression
   names its code and its reason, e.g. `# noqa: S603 — fixed argv`.
-- Don't add a rule to an `ignore` list or a file to an `exclude` list to get
-  the gate green.
+- Don't add a rule to an `ignore` list, a file to an `exclude` list or a
+  function to `complexipy-snapshot.json` to get the gate green. A function
+  over the complexity limit is split.
 
 ## Architecture (enforced by import-linter)
 
@@ -63,9 +65,12 @@ cycle.
   bank does its own way goes in a named subclass. The README says what is
   tested with real files.
 - Each has its own version. A release bumps every package whose `src/` or
-  `pyproject.toml` changed (`make release-check` fails otherwise). When
-  `quints` starts to rely on something new in a block, raise the lower bound
-  in `packages/quints/pyproject.toml` too.
+  `pyproject.toml` changed (`make release-check` fails otherwise).
+- A change that breaks a block's public API bumps its minor version in the
+  same pull request (`make api-check`, griffe against the last release tag).
+- `quints` requires each block at exactly the workspace's version or later:
+  when you bump a block, raise its bound in `packages/quints/pyproject.toml`
+  and run `uv lock`. A test fails until you do.
 
 ## Conventions
 

@@ -19,10 +19,12 @@ publishes everything; unchanged packages are no-ops.
   `git diff v<last>..HEAD --stat -- packages/`.
 - Bump only packages whose *shipped code* changed (not tests). New CLI
   surface, scaffold output, or API → minor; fixes only → patch.
-- If `quints` starts relying on new API of a building block
-  (`beangulp-*`/`beanprice-*`), bump that block **and** raise the constraint
-  in `packages/quints/pyproject.toml` (e.g. `beanprice-bazg>=0.2.0`) —
-  otherwise PyPI can pair new quints with an old block and crash at runtime.
+- For every bumped building block (`beangulp-*`/`beanprice-*`), raise its
+  constraint in `packages/quints/pyproject.toml` to the new version (e.g.
+  `beanprice-bazg>=0.2.3`) — otherwise PyPI can pair new quints with an old
+  block that nothing tested. A test fails until the two agree.
+- A block whose public API broke since the last tag needs a new **minor**
+  version: `make release-check` runs griffe and says which.
 
 ## 2. Apply
 
@@ -40,9 +42,9 @@ publishes everything; unchanged packages are no-ops.
   examples too: keep it the release's.
 - `uv lock` (records the new workspace versions), then `make check` and
   `make release-check`: the second fails on a package that changed since the
-  last tag without a bump. publish.yaml runs it again on the tag, and a
-  pushed `v*` tag can no longer be moved or deleted, so a failure there costs
-  a version number.
+  last tag without a bump, or broke its API without a minor one.
+  publish.yaml runs it again on the tag, and a pushed `v*` tag can no longer
+  be moved or deleted, so a failure there costs a version number.
 - If CLI output, the scaffold, or the PDFs changed since the last release,
   refresh the visuals: `make media` locally (needs vhs + poppler) or the
   "Media" workflow (`gh workflow run media.yml`), and commit `docs/assets/`.
