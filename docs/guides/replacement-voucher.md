@@ -100,8 +100,17 @@ year, printed on the PDF as its reference.
 
 ## 5. Sign it, then check
 
-The claimant signs the PDF: on paper, scanned back over the filed file, or
-with a digital signature. Keep it for ten years, like every voucher.[^keep]
+The claimant signs the voucher: on paper, scanned back over the filed file,
+or electronically. The law prescribes no form for it:[^form] the signature
+is your evidence of who attests. Only a qualified electronic signature
+equals a handwritten one.[^qes] A signed git commit does not replace it: it
+shows which key committed the file, not that the claimant read and confirmed
+it.
+
+Keep the voucher for ten years after the end of the fiscal year, like every
+voucher.[^keep] The file is enough: you need not keep the paper.[^carrier]
+What the archive must show for that is in
+[Keep the books for ten years](year-end.md#keep-the-books-for-ten-years).
 
 ```bash
 quints check
@@ -154,5 +163,8 @@ quints explain voucher-input-vat
 
 [^belege]: Art. 957a Abs. 2 Ziff. 2 OR: "der Belegnachweis für die einzelnen Buchungsvorgänge". Abs. 3 counts as a voucher every written record needed to follow the transaction behind a booking. [SR 220, fedlex](https://www.fedlex.admin.ch/eli/cc/27/317_321_377/de#art_957_a).
 [^invoice]: Art. 26 Abs. 2 MWSTG lists what an invoice states, the supplier's name and VAT number among it. Art. 28 Abs. 1 Bst. a MWSTG lets a taxable person deduct the domestic tax invoiced to it. [SR 641.20, fedlex](https://www.fedlex.admin.ch/eli/cc/2009/615/de#art_26). French: LTVA, Italian: LIVA. quints encodes the refusal in `quints.replacement_voucher.find` and in the plugin `quints.plugins.replacement_voucher`.
-[^keep]: Art. 958f Abs. 1 OR: "Die Geschäftsbücher und die Buchungsbelege … sind während zehn Jahren aufzubewahren." [fedlex](https://www.fedlex.admin.ch/eli/cc/27/317_321_377/de#art_958_f).
+[^form]: Art. 957a Abs. 3 OR counts records "auf Papier oder in elektronischer oder vergleichbarer Form" as vouchers. Art. 958f Abs. 2 OR asks for a signature on two documents only, the annual report and the audit report. [fedlex](https://www.fedlex.admin.ch/eli/cc/27/317_321_377/de#art_958_f).
+[^qes]: Art. 14 Abs. 2bis OR: "Der eigenhändigen Unterschrift gleichgestellt ist die mit einem qualifizierten Zeitstempel verbundene qualifizierte elektronische Signatur". [fedlex](https://www.fedlex.admin.ch/eli/cc/27/317_321_377/de#art_14).
+[^keep]: Art. 958f Abs. 1 OR: "Die Geschäftsbücher und die Buchungsbelege … sind während zehn Jahren aufzubewahren. Die Aufbewahrungsfrist beginnt mit dem Ablauf des Geschäftsjahres." [fedlex](https://www.fedlex.admin.ch/eli/cc/27/317_321_377/de#art_958_f).
+[^carrier]: Art. 958f Abs. 3 OR: "Die Geschäftsbücher und die Buchungsbelege können auf Papier, elektronisch oder in vergleichbarer Weise aufbewahrt werden", as long as they match the underlying facts and can be made readable at any time. For VAT, Art. 122 MWSTV refers to the same rules. [fedlex](https://www.fedlex.admin.ch/eli/cc/2009/828/de#art_122).
 [^evidence]: Art. 81 Abs. 3 MWSTG: free assessment of evidence. [fedlex](https://www.fedlex.admin.ch/eli/cc/2009/615/de#art_81).
