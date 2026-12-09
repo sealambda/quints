@@ -10,6 +10,7 @@ from pathlib import Path
 import pytest
 from typer.testing import CliRunner
 
+from beangulp_stripe import StripeError
 from quints import config, importing
 from quints.cli import app
 
@@ -204,7 +205,7 @@ def test_ambiguous_correlation_files_nothing(
     stub = Stub([INVOICE, twin])
     stub.install(monkeypatch)
 
-    with pytest.raises(importing.StripeError) as excinfo:
+    with pytest.raises(StripeError) as excinfo:
         importing.fetch_stripe_invoices([statement], ledger, CFG)
 
     message = str(excinfo.value)
@@ -239,7 +240,7 @@ def test_a_key_for_another_account_is_refused(
     stub = Stub([INVOICE], key_account="acct_SOMEONE_ELSE")
     stub.install(monkeypatch)
 
-    with pytest.raises(importing.StripeError, match="wrong Stripe account"):
+    with pytest.raises(StripeError, match="wrong Stripe account"):
         importing.fetch_stripe_invoices([statement], ledger, CFG)
 
     assert stub.window is None  # no invoices listed

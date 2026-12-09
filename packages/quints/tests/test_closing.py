@@ -9,6 +9,7 @@ those and asserts the item that notices.
 from __future__ import annotations
 
 import json
+from dataclasses import replace
 from datetime import date as Date
 from decimal import Decimal
 from pathlib import Path
@@ -186,9 +187,9 @@ def test_the_period_grid_follows_the_filing_period(tmp_path: Path) -> None:
     annual = config.Config(vat_period="year")
     assert mwst.vat_periods(2026, annual) == ["VAT-2026"]
     # Registered in May: the first half-year is a (short) period too.
-    late = config.replace(half, vat_registered_since=Date(2026, 5, 4))
+    late = replace(half, vat_registered_since=Date(2026, 5, 4))
     assert mwst.vat_periods(2026, late) == ["VAT-2026-H1", "VAT-2026-H2"]
-    autumn = config.replace(half, vat_registered_since=Date(2026, 9, 1))
+    autumn = replace(half, vat_registered_since=Date(2026, 9, 1))
     assert mwst.vat_periods(2026, autumn) == ["VAT-2026-H2"]
 
 

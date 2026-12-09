@@ -4,12 +4,19 @@ version = "0.2.0"
 description = "beangulp importers for ISO 20022 bank statements (camt.053, camt.052, camt.054) of any bank, with specialisations for UBS and Wise: drafts transactions with stable bank references for idempotent re-imports, plus closing-balance assertions"
 readme = "README.md"
 requires-python = ">=3.11"
-license = { text = "GPL-2.0-only" }
+license = "GPL-2.0-only"
+license-files = ["LICENSE"]
+classifiers = ["Typing :: Typed"]
 keywords = ["beancount", "beangulp", "importer", "camt", "camt.053", "camt.052", "camt.054", "iso20022", "bank-statement", "ubs", "wise"]
 dependencies = [
     "beancount>=3.0",
     "beangulp>=0.2",
 ]
+
+[project.urls]
+Homepage = "https://github.com/sealambda/quints/tree/main/packages/beangulp-camt"
+Repository = "https://github.com/sealambda/quints"
+Issues = "https://github.com/sealambda/quints/issues"
 
 [dependency-groups]
 dev = ["pytest>=8"]
