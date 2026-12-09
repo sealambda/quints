@@ -30,7 +30,7 @@ reads it through `CLAUDE.md`.
 it. Keep it green:
 
 ```bash
-make check       # ruff, basedpyright, import-linter, deptry, vulture, pytest
+make check       # ruff, basedpyright, import-linter, deptry, vulture, complexipy, pytest
 ```
 
 Useful subsets:
@@ -51,6 +51,7 @@ calls one command that you can run on a fresh clone:
 | Tests (Python 3.11 to 3.14) | `uv sync --locked --all-packages && make test`             |
 | Coverage of changed lines   | `make cover` (pull requests only)                          |
 | Dependency audit            | `make audit` (needs the network)                           |
+| Public API of the building blocks | `make api-check` (needs the tags: a full clone)      |
 | PDF/A and PDF/UA validation | `make pdfcheck` (needs Docker)                             |
 | Build distributions and test the wheels | `make wheel-test`                              |
 | Check action on scaffolded books | `uv build --all-packages`, then `quints init` from the built wheel and `quints check --output-format github` (the `action` job) |
@@ -65,6 +66,12 @@ vulnerabilities in what `uv.lock` pins.
 `make cover` fails when a test runs less than 90% of the lines your branch
 changes, compared with `origin/main` (`BASE=<branch> make cover` for another
 base). It has no floor for the whole code base.
+
+`make api-check` runs griffe on the six building blocks, against the last
+release tag. A removed name or a changed signature is allowed, but the
+package's version must say so in the same pull request: a new minor version
+below 1.0, a new major one from 1.0 on. `quints` itself is a CLI: its contract
+is its commands and their `--json` output, which the tests pin.
 
 `make wheel-test` builds every distribution, installs the wheels into
 `.venv-wheels` and runs the suite on them: a template, a font or a `py.typed`
@@ -98,6 +105,11 @@ What each tool guards:
 - **deptry** — each package declares its own dependencies in its own
   `pyproject.toml`; undeclared or unused ones fail.
 - **vulture** — dead code.
+- **complexipy** — cognitive complexity. A function above 15 fails, unless
+  `complexipy-snapshot.json` lists it: the functions that were over the limit
+  when the check arrived. A listed function may get simpler, never more
+  complex. Split a new function that is over the limit; don't add it to the
+  snapshot.
 - **pytest** — the suite stays fast: no network, no sleeps. Fixtures and the
   example project stand in for live services. It runs in parallel and in a
   random order, so a test can't lean on the one before it: no state left in a
@@ -267,7 +279,7 @@ skips its version, which PyPI already has. To cut a release, bump `version` in
 a matching tag:
 
 ```bash
-make release-check   # every changed package is bumped, the version is new
+make release-check   # changed packages are bumped, API breaks have a new minor
 git tag v0.1.0 && git push origin v0.1.0
 ```
 

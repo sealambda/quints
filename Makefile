@@ -4,7 +4,7 @@
 
 PKG_DIRS := packages/quints packages/beangulp-camt packages/beangulp-mt940 packages/beangulp-stripe packages/beangulp-wise packages/beangulp-yapeal packages/beanprice-bazg
 
-.PHONY: check static test cover format typebaseline audit release-check wheel-test docs docs-serve docs-lint legal-links media pdfcheck
+.PHONY: check static test cover format typebaseline audit release-check api-check wheel-test docs docs-serve docs-lint legal-links media pdfcheck
 
 check: static test
 
@@ -18,6 +18,7 @@ static:
 		(cd $$p && uv run deptry src) || exit 1; \
 	done
 	uv run vulture
+	uv run complexipy packages --failed
 
 # In parallel, and in a random order (pytest-randomly): a test that passes only
 # after another one fails here. The run prints its seed: repeat an order with
@@ -40,6 +41,12 @@ format:
 	uv run ruff check --fix .
 	uv run ruff format .
 
+# complexipy fails a function whose cognitive complexity is above 15, unless
+# complexipy-snapshot.json lists it at that complexity or higher: the functions
+# that were over the limit when the check arrived. A listed function may get
+# simpler (the snapshot follows: commit it), never more complex. Never run
+# `uv run complexipy packages --snapshot-create` to let a new one in.
+
 # Re-pin the type-error baseline. Only run this to ratchet DOWN (after fixing
 # baselined errors) — never to bury new ones.
 typebaseline:
@@ -55,8 +62,14 @@ audit:
 # Before tagging a release: every package that changed since the last tag has
 # a new version, and the quints version is not tagged yet. publish.yaml runs
 # the same script on the tag.
-release-check:
+release-check: api-check
 	./scripts/release-check.sh
+
+# A building block whose public API broke since the last release tag (griffe)
+# has a new minor version, or a new major one from 1.0 on. Needs the tags: a
+# full clone.
+api-check:
+	uv run ./scripts/api-check.sh
 
 # The suite against the built wheels instead of the source tree: what a user
 # installs. Catches a file the wheel leaves out (a template, a font, py.typed).

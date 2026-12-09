@@ -82,6 +82,25 @@ jobs:
         env:
           BASE: origin/${{ github.base_ref }}
 
+  # A building block that breaks its public API says so in its version.
+  api:
+    name: Public API of the building blocks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # griffe compares with the last release tag.
+          fetch-depth: 0
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          python-version: "3.14"
+      - run: uv sync --locked --all-packages
+      - run: make api-check
+
   # The check action on books `quints init` scaffolds, with this branch's
   # wheels: it passes on them and fails once they are broken. The pytest
   # golden tests pin the annotation strings.

@@ -46,6 +46,8 @@ jobs:
       - run: uv sync --locked --all-packages
       - name: Quality gate
         run: make check
+      - name: API guard
+        run: make api-check
       # What is published is what was tested: the suite runs on these wheels.
       - name: Build all workspace distributions and test the wheels
         run: make wheel-test

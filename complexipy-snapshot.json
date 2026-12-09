@@ -1,0 +1,394 @@
+[
+  {
+    "path": "packages/beangulp-camt/src/beangulp_camt/importer.py",
+    "file_name": "importer.py",
+    "functions": [
+      {
+        "name": "Importer::movements",
+        "complexity": 20
+      }
+    ]
+  },
+  {
+    "path": "packages/beangulp-mt940/src/beangulp_mt940/__init__.py",
+    "file_name": "__init__.py",
+    "functions": [
+      {
+        "name": "Importer::extract",
+        "complexity": 22
+      }
+    ]
+  },
+  {
+    "path": "packages/beangulp-stripe/src/beangulp_stripe/__init__.py",
+    "file_name": "__init__.py",
+    "functions": [
+      {
+        "name": "Importer::extract",
+        "complexity": 17
+      },
+      {
+        "name": "correlate_invoices",
+        "complexity": 17
+      },
+      {
+        "name": "_payment_ids",
+        "complexity": 20
+      }
+    ]
+  },
+  {
+    "path": "packages/beangulp-wise/src/beangulp_wise/__init__.py",
+    "file_name": "__init__.py",
+    "functions": [
+      {
+        "name": "merge_conversions",
+        "complexity": 19
+      },
+      {
+        "name": "Importer::extract",
+        "complexity": 25
+      }
+    ]
+  },
+  {
+    "path": "packages/beangulp-yapeal/src/beangulp_yapeal/__init__.py",
+    "file_name": "__init__.py",
+    "functions": [
+      {
+        "name": "Importer::extract",
+        "complexity": 16
+      }
+    ]
+  },
+  {
+    "path": "packages/beanprice-bazg/src/beanprice_bazg/bazg.py",
+    "file_name": "bazg.py",
+    "functions": [
+      {
+        "name": "_parse_daily",
+        "complexity": 22
+      }
+    ]
+  },
+  {
+    "path": "packages/quints/src/quints/changes.py",
+    "file_name": "changes.py",
+    "functions": [
+      {
+        "name": "render",
+        "complexity": 30
+      }
+    ]
+  },
+  {
+    "path": "packages/quints/src/quints/cli.py",
+    "file_name": "cli.py",
+    "functions": [
+      {
+        "name": "_init_vat",
+        "complexity": 16
+      },
+      {
+        "name": "_remind",
+        "complexity": 16
+      },
+      {
+        "name": "_report_import",
+        "complexity": 18
+      },
+      {
+        "name": "_print_cross_check",
+        "complexity": 20
+      },
+      {
+        "name": "check",
+        "complexity": 28
+      },
+      {
+        "name": "invoice",
+        "complexity": 39
+      }
+    ]
+  },
+  {
+    "path": "packages/quints/src/quints/closing.py",
+    "file_name": "closing.py",
+    "functions": [
+      {
+        "name": "_held_currencies",
+        "complexity": 19
+      },
+      {
+        "name": "_movements",
+        "complexity": 26
+      }
+    ]
+  },
+  {
+    "path": "packages/quints/src/quints/config.py",
+    "file_name": "config.py",
+    "functions": [
+      {
+        "name": "_check_timeline",
+        "complexity": 16
+      },
+      {
+        "name": "_from_mapping",
+        "complexity": 17
+      },
+      {
+        "name": "_fits",
+        "complexity": 19
+      },
+      {
+        "name": "_check_table",
+        "complexity": 24
+      }
+    ]
+  },
+  {
+    "path": "packages/quints/src/quints/digest.py",
+    "file_name": "digest.py",
+    "functions": [
+      {
+        "name": "render",
+        "complexity": 19
+      }
+    ]
+  },
+  {
+    "path": "packages/quints/src/quints/fx.py",
+    "file_name": "fx.py",
+    "functions": [
+      {
+        "name": "compute",
+        "complexity": 43
+      }
+    ]
+  },
+  {
+    "path": "packages/quints/src/quints/importing.py",
+    "file_name": "importing.py",
+    "functions": [
+      {
+        "name": "_as_one_statement",
+        "complexity": 21
+      },
+      {
+        "name": "match_receivables",
+        "complexity": 22
+      },
+      {
+        "name": "match_payables",
+        "complexity": 24
+      }
+    ]
+  },
+  {
+    "path": "packages/quints/src/quints/inbox.py",
+    "file_name": "inbox.py",
+    "functions": [
+      {
+        "name": "scan",
+        "complexity": 19
+      }
+    ]
+  },
+  {
+    "path": "packages/quints/src/quints/init.py",
+    "file_name": "init.py",
+    "functions": [
+      {
+        "name": "_validate",
+        "complexity": 16
+      },
+      {
+        "name": "init_git",
+        "complexity": 22
+      }
+    ]
+  },
+  {
+    "path": "packages/quints/src/quints/invoice/draft.py",
+    "file_name": "draft.py",
+    "functions": [
+      {
+        "name": "build_draft",
+        "complexity": 21
+      }
+    ]
+  },
+  {
+    "path": "packages/quints/src/quints/invoice/structured.py",
+    "file_name": "structured.py",
+    "functions": [
+      {
+        "name": "build",
+        "complexity": 30
+      }
+    ]
+  },
+  {
+    "path": "packages/quints/src/quints/invoice/verify.py",
+    "file_name": "verify.py",
+    "functions": [
+      {
+        "name": "_received",
+        "complexity": 24
+      },
+      {
+        "name": "audit",
+        "complexity": 36
+      }
+    ]
+  },
+  {
+    "path": "packages/quints/src/quints/kmu.py",
+    "file_name": "kmu.py",
+    "functions": [
+      {
+        "name": "_value",
+        "complexity": 16
+      },
+      {
+        "name": "compute_konten",
+        "complexity": 17
+      },
+      {
+        "name": "_positions",
+        "complexity": 21
+      }
+    ]
+  },
+  {
+    "path": "packages/quints/src/quints/ledger.py",
+    "file_name": "ledger.py",
+    "functions": [
+      {
+        "name": "stats",
+        "complexity": 18
+      }
+    ]
+  },
+  {
+    "path": "packages/quints/src/quints/liability.py",
+    "file_name": "liability.py",
+    "functions": [
+      {
+        "name": "_turnover_by_year",
+        "complexity": 24
+      }
+    ]
+  },
+  {
+    "path": "packages/quints/src/quints/match.py",
+    "file_name": "match.py",
+    "functions": [
+      {
+        "name": "find_invoice",
+        "complexity": 18
+      },
+      {
+        "name": "_unlinked_document_matches",
+        "complexity": 27
+      }
+    ]
+  },
+  {
+    "path": "packages/quints/src/quints/mwst.py",
+    "file_name": "mwst.py",
+    "functions": [
+      {
+        "name": "_input_ziffer",
+        "complexity": 16
+      },
+      {
+        "name": "turnover_bucket",
+        "complexity": 21
+      },
+      {
+        "name": "lifecycle_notices",
+        "complexity": 22
+      },
+      {
+        "name": "_tax_rows",
+        "complexity": 23
+      },
+      {
+        "name": "_main_table",
+        "complexity": 25
+      },
+      {
+        "name": "_transaction",
+        "complexity": 25
+      },
+      {
+        "name": "_turnover",
+        "complexity": 27
+      }
+    ]
+  },
+  {
+    "path": "packages/quints/src/quints/payables.py",
+    "file_name": "payables.py",
+    "functions": [
+      {
+        "name": "compute_from_entries",
+        "complexity": 25
+      }
+    ]
+  },
+  {
+    "path": "packages/quints/src/quints/prices.py",
+    "file_name": "prices.py",
+    "functions": [
+      {
+        "name": "sync",
+        "complexity": 18
+      },
+      {
+        "name": "_PriceFile::read",
+        "complexity": 19
+      },
+      {
+        "name": "_sync_job",
+        "complexity": 40
+      }
+    ]
+  },
+  {
+    "path": "packages/quints/src/quints/receivables.py",
+    "file_name": "receivables.py",
+    "functions": [
+      {
+        "name": "compute_from_entries",
+        "complexity": 31
+      }
+    ]
+  },
+  {
+    "path": "packages/quints/src/quints/settlement.py",
+    "file_name": "settlement.py",
+    "functions": [
+      {
+        "name": "render_status",
+        "complexity": 16
+      },
+      {
+        "name": "outstanding",
+        "complexity": 39
+      }
+    ]
+  },
+  {
+    "path": "packages/quints/tests/test_docs.py",
+    "file_name": "test_docs.py",
+    "functions": [
+      {
+        "name": "_commands",
+        "complexity": 22
+      }
+    ]
+  }
+]
