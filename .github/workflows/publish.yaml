@@ -33,12 +33,17 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          # The release guard compares against the previous tag.
+          fetch-depth: 0
+      # `skip-existing` below would hide a package that changed without a bump.
+      - name: Release guard
+        run: ./scripts/release-check.sh "$GITHUB_REF_NAME"
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         with:
           python-version: "3.14"
           # A release builds from a clean slate, never from a restored cache.
           enable-cache: false
-      - run: uv sync --all-packages
+      - run: uv sync --locked --all-packages
       - name: Quality gate
         run: make check
       - name: Build all workspace distributions

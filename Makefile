@@ -4,7 +4,7 @@
 
 PKG_DIRS := packages/quints packages/beangulp-camt packages/beangulp-mt940 packages/beangulp-stripe packages/beangulp-wise packages/beangulp-yapeal packages/beanprice-bazg
 
-.PHONY: check static test format typebaseline docs docs-serve docs-lint legal-links media pdfcheck
+.PHONY: check static test format typebaseline audit release-check docs docs-serve docs-lint legal-links media pdfcheck
 
 check: static test
 
@@ -31,6 +31,19 @@ format:
 # baselined errors) — never to bury new ones.
 typebaseline:
 	uv run basedpyright --writebaseline
+
+# Known vulnerabilities in the locked dependencies (OSV). Not part of `check`:
+# it needs the network. `uv audit` is a preview command, hence the flag.
+# PYSEC-2026-2447: diskcache, which only beanprice pulls in, has no fixed
+# release. The flag stops ignoring it once one exists.
+audit:
+	uv audit --locked --preview-features audit-command --ignore-until-fixed PYSEC-2026-2447
+
+# Before tagging a release: every package that changed since the last tag has
+# a new version, and the quints version is not tagged yet. publish.yaml runs
+# the same script on the tag.
+release-check:
+	./scripts/release-check.sh
 
 # Docs site (Zensical → site/). Every quints command in docs/ and README.md
 # is executed by tests/test_docs.py — `make check` guards the content,

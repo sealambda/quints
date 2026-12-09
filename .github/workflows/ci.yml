@@ -30,7 +30,7 @@ jobs:
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         with:
           python-version: "3.14"
-      - run: uv sync --all-packages
+      - run: uv sync --locked --all-packages
       - run: make static
 
   test:
@@ -50,7 +50,7 @@ jobs:
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         with:
           python-version: ${{ matrix.python-version }}
-      - run: uv sync --all-packages
+      - run: uv sync --locked --all-packages
       - run: uv run pytest packages -q
       # Weekly: many more generated cases, and legal sources nobody has
       # re-read for a year fail the run.
@@ -106,6 +106,21 @@ jobs:
           OUTCOME: ${{ steps.broken.outcome }}
         run: test "$OUTCOME" = failure
 
+  # Known vulnerabilities in what uv.lock pins. On the weekly run too: an
+  # advisory appears without a change here.
+  audit:
+    name: Dependency audit
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      - run: make audit
+
   # The invoices claim PDF/A-3a + PDF/UA-1; veraPDF checks they are.
   pdf:
     name: PDF/A and PDF/UA validation
@@ -120,7 +135,7 @@ jobs:
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         with:
           python-version: "3.14"
-      - run: uv sync --all-packages
+      - run: uv sync --locked --all-packages
       - run: make pdfcheck
 
   build:
