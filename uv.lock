@@ -143,7 +143,7 @@ wheels = [
 
 [[package]]
 name = "beangulp-camt"
-version = "0.1.0"
+version = "0.2.0"
 source = { editable = "packages/beangulp-camt" }
 dependencies = [
     { name = "beancount" },
@@ -216,7 +216,7 @@ dev = [{ name = "pytest", specifier = ">=8" }]
 
 [[package]]
 name = "beangulp-wise"
-version = "0.1.2"
+version = "0.2.0"
 source = { editable = "packages/beangulp-wise" }
 dependencies = [
     { name = "beancount" },
@@ -2142,7 +2142,7 @@ wheels = [
 
 [[package]]
 name = "quints"
-version = "0.26.0"
+version = "0.27.0"
 source = { editable = "packages/quints" }
 dependencies = [
     { name = "babel" },

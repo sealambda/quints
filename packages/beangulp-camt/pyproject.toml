@@ -1,6 +1,6 @@
 [project]
 name = "beangulp-camt"
-version = "0.1.0"
+version = "0.2.0"
 description = "beangulp importers for ISO 20022 bank statements (camt.053, camt.052, camt.054) of any bank, with specialisations for UBS and Wise: drafts transactions with stable bank references for idempotent re-imports, plus closing-balance assertions"
 readme = "README.md"
 requires-python = ">=3.11"
