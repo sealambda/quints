@@ -65,6 +65,19 @@ def test_import_reads_a_camt_day(tmp_path: Path) -> None:
     assert f"2026-07-04 balance {_UBS}" in result.out_path.read_text()
 
 
+def test_import_reads_another_banks_camt_by_the_standard(tmp_path: Path) -> None:
+    """No bank is named in quints.toml: the statement says who issued it."""
+    other = tmp_path / "other-bank.xml"
+    other.write_text(UBS_DAY.read_text().replace("UBSWCHZH80A", "ZKBKCHZZ80A"))
+    result = _import([other], _ledger(tmp_path), tmp_path / "staging")
+    # The same bookings, without what only UBS's importer knows: the payee in its text.
+    assert [(d.payee, d.meta["bank_ref"]) for d in result.drafts] == [
+        ("", "9930684BN1183885"),
+        ("", "9930684BN1091558"),
+    ]
+    assert len(result.balances) == 1
+
+
 def test_import_drafts_a_booking_once_across_camt_and_mt940(tmp_path: Path) -> None:
     """UBS gives a booking the same reference in both formats."""
     out = tmp_path

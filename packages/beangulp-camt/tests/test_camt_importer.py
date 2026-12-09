@@ -1,5 +1,6 @@
-"""Tests for the camt.053 beangulp importers."""
+"""Tests for the ISO 20022 account report (camt.05x) beangulp importers."""
 
+import xml.etree.ElementTree as ET
 from datetime import date as Date
 from decimal import Decimal
 from pathlib import Path
@@ -9,7 +10,8 @@ import pytest
 from beancount import loader
 from beancount.core import data
 
-from beangulp_camt import Importer, WiseImporter
+from beangulp_camt import Importer, UbsImporter, WiseImporter
+from beangulp_camt.iso20022 import servicer, text
 
 UBS = Path(__file__).parent / "ubs.xml"
 WISE = Path(__file__).parent / "wise-eur.xml"
@@ -17,11 +19,11 @@ WISE = Path(__file__).parent / "wise-eur.xml"
 CASH = "Assets:Bank:Checking"
 WISE_EUR = "Assets:Wise:EUR"
 FEES = "Expenses:Fees:Wise"
+RULES = ((r"client ag", "Assets:Receivable", "*"),)
 
 
 def _importer(iban: str | None = None, currency: str | None = None) -> Importer:
-    rules = ((r"client ag", "Assets:Receivable", "*"),)
-    return Importer(CASH, payee_rules=rules, iban=iban, currency=currency)
+    return Importer(CASH, payee_rules=RULES, iban=iban, currency=currency)
 
 
 def _wise(holder: str | None = None) -> WiseImporter:
@@ -50,10 +52,10 @@ def _variant(tmp_path: Path, source: Path, *swaps: tuple[str, str]) -> str:
     return str(path)
 
 
-# ── the ISO/Swiss layout ─────────────────────────────────────────────────────
+# ── the standard ─────────────────────────────────────────────────────────────
 
 
-def test_identify_accepts_camt053_and_filters_by_account(tmp_path: Path) -> None:
+def test_identify_accepts_a_statement_and_filters_by_account(tmp_path: Path) -> None:
     assert _importer().identify(str(UBS))
     assert _importer(iban="CH93 0076 2011 6238 5295 7", currency="CHF").identify(str(UBS))
     assert _importer(iban="CH93 0076 2011 6238 5295").identify(str(UBS))  # its start is enough
@@ -62,14 +64,12 @@ def test_identify_accepts_camt053_and_filters_by_account(tmp_path: Path) -> None
     other = tmp_path / "invoice.xml"
     other.write_text("<Invoice><Total>1.00</Total></Invoice>")
     assert not _importer().identify(str(other))
-    # camt.054 (a debit/credit notification) is another message.
-    assert not _importer().identify(_variant(tmp_path, UBS, ("camt.053.001.08", "camt.054.001.08")))
 
 
 def test_extract_drafts_every_booked_movement() -> None:
     txns, balances = _split(_importer().extract(str(UBS), existing=[]))
     assert [(t.payee, _cash(t)) for t in txns] == [
-        ("ACME Hosting Inc", Decimal("-25.50")),  # only in the booking text
+        ("", Decimal("-25.50")),  # a card payment: the statement names no party
         ("Client AG", Decimal("200.00")),
         ("Client AG", Decimal("100.00")),  # the collective credit, split
         ("Beta SA", Decimal("200.00")),
@@ -87,9 +87,10 @@ def test_extract_drafts_every_booked_movement() -> None:
     assert qr.flag == "*"  # the rule matched
     assert [p.account for p in qr.postings] == [CASH, "Assets:Receivable"]
 
+    # Each payment of the collective credit under the bank's own reference for it.
     assert (scor.meta["camt_ref"], text.meta["camt_ref"]) == (
-        "9930005PH0000003/1",
-        "9930005PH0000003/2",
+        "9930005DO0000031",
+        "9930005DO0000032",
     )
     assert scor.narration == "RF57ACME202602"
     assert text.narration == "Invoice BETA202603 thank you"
@@ -108,7 +109,27 @@ def test_extract_skips_references_already_in_ledger() -> None:
     # Booked: the card payment and one half of the collective credit.
     again, _ = _split(_importer().extract(str(UBS), existing=[first[0], first[2]]))
     assert len(again) == len(first) - 2
-    assert "9930005PH0000003/2" in {t.meta["camt_ref"] for t in again}
+    assert "9930005DO0000032" in {t.meta["camt_ref"] for t in again}
+
+
+def test_a_placeholder_is_not_a_reference(tmp_path: Path) -> None:
+    """``NOTPROVIDED`` on every entry would make each one a duplicate of the others."""
+    ref = "<AcctSvcrRef>9930005TO0000004</AcctSvcrRef>"
+    path = _variant(tmp_path, UBS, (ref, "<AcctSvcrRef>NOTPROVIDED</AcctSvcrRef>"))
+    first, _ = _split(_importer().extract(path, existing=[]))
+    assert [t.narration for t in first if "camt_ref" not in t.meta] == ["Order"]
+    again, _ = _split(_importer().extract(path, existing=[*first]))
+    assert [t.narration for t in again] == ["Order"]  # never skipped: nothing identifies it
+
+
+def test_an_entry_without_a_reference_takes_that_of_its_one_transaction(tmp_path: Path) -> None:
+    """The Swiss guideline requires the transaction's reference and only recommends the entry's."""
+    ref = "<AcctSvcrRef>9930005TO0000005</AcctSvcrRef>"
+    path = _variant(
+        tmp_path, UBS, (f"<Refs>{ref}", "<Refs><AcctSvcrRef>D-5</AcctSvcrRef>"), (ref, "")
+    )
+    txns, _ = _split(_importer().extract(path, existing=[]))
+    assert txns[-1].meta["camt_ref"] == "D-5"
 
 
 def test_a_rule_matches_the_counterpartys_account(tmp_path: Path) -> None:
@@ -118,6 +139,13 @@ def test_a_rule_matches_the_counterpartys_account(tmp_path: Path) -> None:
     for statement in (str(UBS), _variant(tmp_path, UBS, (iban, other))):
         txns, _ = _split(Importer(CASH, payee_rules=rules).extract(statement, existing=[]))
         assert [t.payee for t in txns if len(t.postings) == 2] == ["Supplier GmbH"]
+
+
+def test_the_ultimate_creditor_is_the_payee_where_no_creditor_is_named(tmp_path: Path) -> None:
+    named = "<Cdtr><Pty><Nm>Supplier GmbH</Nm></Pty></Cdtr>"
+    behind = "<UltmtCdtr><Pty><Nm>Merchant behind a payment service</Nm></Pty></UltmtCdtr>"
+    txns, _ = _split(_importer().extract(_variant(tmp_path, UBS, (named, behind)), existing=[]))
+    assert txns[-1].payee == "Merchant behind a payment service"
 
 
 def test_a_collective_booking_that_does_not_add_up_is_booked_whole(tmp_path: Path) -> None:
@@ -131,7 +159,7 @@ def test_a_collective_booking_that_does_not_add_up_is_booked_whole(tmp_path: Pat
     )
 
 
-def test_older_versions_and_pending_entries(tmp_path: Path) -> None:
+def test_versions_before_07_and_pending_entries(tmp_path: Path) -> None:
     """Up to .06: the status is plain text and a party's name sits directly under it."""
     path = _variant(
         tmp_path,
@@ -150,13 +178,86 @@ def test_older_versions_and_pending_entries(tmp_path: Path) -> None:
         ),
     )
     txns, _ = _split(_importer().extract(path, existing=[]))
-    assert [t.payee for t in txns] == [
-        "ACME Hosting Inc",
-        "Client AG",
-        "Client AG",
-        "Beta SA",
-        "Supplier GmbH",
+    assert [t.payee for t in txns] == ["", "Client AG", "Client AG", "Beta SA", "Supplier GmbH"]
+
+
+def test_version_02_gives_a_transactions_amount_among_its_details(tmp_path: Path) -> None:
+    """No ``Amt`` of its own, no reference of its own: split all the same, by position."""
+
+    def without_amount(ref: str, amount: str) -> tuple[str, str]:
+        own = f'<Amt Ccy="CHF">{amount}</Amt>'
+        return (
+            f"<Refs><AcctSvcrRef>{ref}</AcctSvcrRef></Refs>\n            "
+            f"{own}<CdtDbtInd>CRDT</CdtDbtInd>",
+            f"<AmtDtls><TxAmt>{own}</TxAmt></AmtDtls>",
+        )
+
+    path = _variant(
+        tmp_path,
+        UBS,
+        ("camt.053.001.08", "camt.053.001.02"),
+        ("<BICFI>", "<BIC>"),
+        ("</BICFI>", "</BIC>"),
+        without_amount("9930005DO0000031", "100.00"),
+        without_amount("9930005DO0000032", "200.00"),
+    )
+    txns, _ = _split(UbsImporter(CASH).extract(path, existing=[]))  # known by its BIC
+    assert [(t.meta["camt_ref"], _cash(t)) for t in txns[2:4]] == [
+        ("9930005PH0000003/1", Decimal("100.00")),
+        ("9930005PH0000003/2", Decimal("200.00")),
     ]
+
+
+def test_the_other_messages_are_read_when_asked_for(tmp_path: Path) -> None:
+    """camt.052 and camt.054 carry the same entries; a report's balance is not a closing one."""
+    report = _variant(
+        tmp_path,
+        UBS,
+        ("camt.053.001.08", "camt.052.001.08"),
+        ("BkToCstmrStmt>", "BkToCstmrAcctRpt>"),
+        ("Stmt>", "Rpt>"),
+        ("<Cd>CLBD</Cd>", "<Cd>ITBD</Cd>"),
+    )
+    assert not _importer().identify(report)  # a statement is all that is read unasked
+    both = Importer(CASH, messages=("camt.052", "camt.053"))
+    assert both.identify(report) and both.identify(str(UBS))
+    txns, balances = _split(both.extract(report, existing=[]))
+    assert len(txns) == 6 and balances == []
+    assert both.date(report) is None
+
+    (tmp_path / "notification").mkdir()
+    notification = _variant(
+        tmp_path / "notification",
+        UBS,
+        ("camt.053.001.08", "camt.054.001.08"),
+        ("BkToCstmrStmt>", "BkToCstmrDbtCdtNtfctn>"),
+        ("Stmt>", "Ntfctn>"),
+    )
+    assert not both.identify(notification)
+    assert len(Importer(CASH, messages=("camt.054",)).extract(notification, existing=[])) == 7
+
+
+def test_a_wrapped_document_and_a_national_namespace_are_read(tmp_path: Path) -> None:
+    header = (
+        '<BizMsgEnvlp xmlns="urn:iso:std:iso:20022:tech:xsd:nvlp.001.001.01"><Hdr>'
+        '<AppHdr xmlns="urn:iso:std:iso:20022:tech:xsd:head.001.001.02">'
+        "<MsgDefIdr>camt.053.001.08</MsgDefIdr></AppHdr></Hdr><Doc>"
+    )
+    wrapped = _variant(
+        tmp_path,
+        UBS,
+        ("<Document ", f"{header}<Document "),
+        ("</Document>", "</Document></Doc></BizMsgEnvlp>"),
+    )
+    assert ET.parse(wrapped).getroot().tag.endswith("BizMsgEnvlp")  # noqa: S314 — our own file
+    assert len(_importer().extract(wrapped, existing=[])) == 7
+
+    (tmp_path / "austria").mkdir()
+    iso = "urn:iso:std:iso:20022:tech:xsd:camt.053.001.08"
+    austrian = _variant(
+        tmp_path / "austria", UBS, (iso, "ISO:camt.053.001.02:APC:STUZZA:payments:003")
+    )
+    assert _importer().identify(austrian)
 
 
 def test_a_file_for_several_accounts_needs_the_iban(tmp_path: Path) -> None:
@@ -191,8 +292,60 @@ def test_an_unreadable_amount_stops_the_import(tmp_path: Path) -> None:
             '<Amt Ccy="CHF">n/a</Amt><CdtDbtInd>DBIT</CdtDbtInd><Sts>',
         ),
     )
-    with pytest.raises(ValueError, match="no readable amount"):
+    with pytest.raises(ValueError, match=r"ubs\.xml: an entry has no readable amount"):
         _importer().extract(path, existing=[])
+
+
+# ── a specialisation ─────────────────────────────────────────────────────────
+
+
+class ExampleBankImporter(Importer):
+    """The README's example: a bank that identifies an entry by ``NtryRef``."""
+
+    def ledger_account(self, statement: ET.Element) -> str | None:
+        if not servicer(statement).startswith("EXMP"):
+            return None
+        return super().ledger_account(statement)
+
+    def reference(self, entry: ET.Element) -> str:
+        return text(entry, "NtryRef")
+
+
+def test_a_specialisation_overrides_what_its_bank_does_differently(tmp_path: Path) -> None:
+    path = _variant(
+        tmp_path,
+        UBS,
+        ("UBSWCHZH80A", "EXMPCHZZXXX"),
+        ("<AcctSvcrRef>9930005TO0000004</AcctSvcrRef>", "<NtryRef>E-4</NtryRef>"),
+    )
+    assert not ExampleBankImporter(CASH).identify(str(UBS))  # another bank's statement
+    txns, _ = _split(ExampleBankImporter(CASH).extract(path, existing=[]))
+    # The payments of the collective credit keep the reference each one carries.
+    assert [t.meta.get("camt_ref") for t in txns] == [
+        None,
+        None,
+        "9930005DO0000031",
+        "9930005DO0000032",
+        "E-4",
+        None,
+    ]
+
+
+# ── UBS ──────────────────────────────────────────────────────────────────────
+
+
+def test_ubs_names_the_merchant_of_a_card_payment(tmp_path: Path) -> None:
+    ubs = UbsImporter(CASH, payee_rules=RULES)
+    txns, _ = _split(ubs.extract(str(UBS), existing=[]))
+    assert [t.payee for t in txns] == [
+        "ACME Hosting Inc",  # only in the booking text
+        "Client AG",
+        "Client AG",
+        "Beta SA",
+        "",
+        "Supplier GmbH",
+    ]
+    assert not ubs.identify(_variant(tmp_path, UBS, ("UBSWCHZH80A", "ZKBKCHZZ80A")))
 
 
 # ── Wise ─────────────────────────────────────────────────────────────────────
@@ -306,15 +459,16 @@ def test_beangulp_routes_extracts_and_archives_a_folder(
     # The next day on the account: the same payments again, under their own references.
     next_day = _variant(tmp_path, UBS, ("9930005", "9930006"), ("2026-01-05", "2026-01-06"))
     Path(next_day).rename(downloads / "ubs-2026-01-06.xml")
-    ingest = beangulp.Ingest([_importer(iban="CH9300762011623852957"), _wise()])
+    ubs = UbsImporter(CASH, payee_rules=RULES, iban="CH9300762011623852957")
+    ingest = beangulp.Ingest([ubs, _wise()])
 
     def run(*args: str) -> str:
         ingest.cli.main(args=[*args], standalone_mode=False)
         return capsys.readouterr().out
 
     identified = run("identify", str(downloads))
-    assert identified.count("beangulp_camt.Importer") == 2
-    assert identified.count("beangulp_camt.WiseImporter") == 1
+    assert identified.count("beangulp_camt.ubs.UbsImporter") == 2
+    assert identified.count("beangulp_camt.wise.WiseImporter") == 1
 
     drafts = tmp_path / "drafts.beancount"
     run("extract", str(downloads), "-o", str(drafts))

@@ -52,6 +52,7 @@ from beancount.core.amount import Amount
 from beancount.parser import printer
 
 from beangulp_camt import Importer as CamtImporter
+from beangulp_camt import UbsImporter as UbsCamtImporter
 from beangulp_camt import WiseImporter as WiseCamtImporter
 from beangulp_mt940 import Importer as Mt940Importer
 from beangulp_stripe import (
@@ -97,16 +98,25 @@ def _require(section: _Section | None, name: str, *keys: str) -> _Section:
 # expenses that still need a VAT decision and a linked document before books/.
 
 
-def bank_importers(bank: config.BankImport) -> tuple[CamtImporter, Mt940Importer]:
-    """One bank account in either format its statements come in, under one key."""
-    return (
-        CamtImporter(
+def bank_importers(bank: config.BankImport) -> tuple[CamtImporter, CamtImporter, Mt940Importer]:
+    """One bank account in every format its statements come in, under one key.
+
+    The first that accepts a statement reads it: a bank's own importer takes
+    what that bank issued, and the standard one any other bank's camt.053.
+    """
+
+    def camt(importer: type[CamtImporter]) -> CamtImporter:
+        return importer(
             bank.account,
             iban=bank.iban,
             currency=bank.currency,
             meta_key="bank_ref",
             payee_rules=bank.rules,
-        ),
+        )
+
+    return (
+        camt(UbsCamtImporter),
+        camt(CamtImporter),
         Mt940Importer(
             bank.account,
             iban=bank.iban,

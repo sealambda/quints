@@ -1,11 +1,11 @@
 [project]
 name = "beangulp-camt"
 version = "0.1.0"
-description = "beangulp importer for ISO 20022 camt.053 bank statements (Swiss banks such as UBS, and Wise): drafts transactions with stable bank references for idempotent re-imports, plus closing-balance assertions"
+description = "beangulp importers for ISO 20022 bank statements (camt.053, camt.052, camt.054) of any bank, with specialisations for UBS and Wise: drafts transactions with stable bank references for idempotent re-imports, plus closing-balance assertions"
 readme = "README.md"
 requires-python = ">=3.11"
 license = { text = "GPL-2.0-only" }
-keywords = ["beancount", "beangulp", "importer", "camt.053", "iso20022", "bank-statement", "ubs", "wise"]
+keywords = ["beancount", "beangulp", "importer", "camt", "camt.053", "camt.052", "camt.054", "iso20022", "bank-statement", "ubs", "wise"]
 dependencies = [
     "beancount>=3.0",
     "beangulp>=0.2",
