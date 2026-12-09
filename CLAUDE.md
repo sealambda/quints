@@ -26,8 +26,9 @@ skill).
 `quints` is layered, declared in the root `pyproject.toml`:
 
 1. `cli`, `fava`, `lsp`, `plugins` (entrypoints)
-2. `settlement`, `report_pdf`, `match`, `importing`, `init`, `closing`,
-   `liability`, `audit`, `changes`, `digest`, `bundle` (orchestration)
+2. `settlement`, `report_pdf`, `replacement_voucher`, `match`, `importing`,
+   `init`, `closing`, `liability`, `audit`, `changes`, `digest`, `bundle`
+   (orchestration)
 3. `mwst`, `kmu`, `vat`, `fx`, `prices`, `inbox`, `payables`, `receivables`,
    `invoice` (domain)
 4. `config`, `ledger`, `ui`, `diagnostics` (foundation)

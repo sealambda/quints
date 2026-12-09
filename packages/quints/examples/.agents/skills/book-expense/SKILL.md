@@ -98,6 +98,14 @@ the expense account with `:` replaced by `/`, the date is the invoice
 date. Create the folder if needed. Link it from the transaction with
 `document: "<file name>"`.
 
+**No receipt to file?** Don't book around the gap. Tell the user which
+expense has no document, so a person can look for a duplicate first: the
+merchant, the mailbox, the card provider. Only when there is none does that
+person attest a replacement voucher with `quints replacement-voucher`: who
+paid, what for, why the receipt is gone, what proves the payment. Never run
+it on your own and never make up its answers. Such an entry is booked gross,
+with no input VAT, even under the effective method.
+
 ## 7. Validate
 
 Insert the transaction in date order in `books/<year>.bean` and run:

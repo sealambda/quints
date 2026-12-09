@@ -225,6 +225,19 @@ receivable_review_days = 90         # open longer at year end → Delkredere rev
 Defaults for the year-end close. Per-asset rates and methods live on the
 fixed-asset `open` directives: see [Close the year](../guides/year-end.md).
 
+## `[replacement_voucher]`
+
+```toml
+[replacement_voucher]
+max_amount = 20      # CHF, gross, per voucher
+max_per_year = 10    # vouchers per calendar year
+```
+
+House limits for vouchers that stand in for a lost receipt. Above either,
+`quints check` warns, and `quints replacement-voucher` asks before it writes
+one above `max_amount`. Neither is law: see
+[Document an expense with a lost receipt](../guides/replacement-voucher.md).
+
 ## `[import.*]`
 
 One section per importer. Rules are `[payee regex, counter account, flag]`

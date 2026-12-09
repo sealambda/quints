@@ -239,6 +239,39 @@ doesn't ask for gapless numbers, but an auditor asks about the gap. If the
 gaps belong to a numbering scheme you have left, set `gap_check_from` in
 [`[invoice]`](configuration.md#invoice) to the day the new series starts.
 
+## voucher-input-vat
+
+Error. A `#replacement-voucher` transaction posts to the input VAT account.
+No input VAT is reclaimed on a replacement voucher (Art. 26 MWSTG / LTVA /
+LIVA): you wrote it yourself, it is not the supplier's invoice. Remove the
+input VAT leg and book the full amount to the expense. See
+[Document an expense with a lost receipt](../guides/replacement-voucher.md).
+Only books that load `plugin "quints.plugins.replacement_voucher"` get this
+check and the next one: `quints init` adds the line, older books add it to
+`main.bean`.
+
+## voucher-unlinked
+
+Error. A `#replacement-voucher` transaction has no `document:` link to its
+voucher, or no `payment_proof:` naming what evidences the payment.
+`quints replacement-voucher` writes both. If the lines were deleted, restore
+them from git.
+
+## voucher-amount
+
+Warning. A replacement voucher is above `max_amount` of
+[`[replacement_voucher]`](configuration.md#replacement_voucher): CHF 20
+unless you changed it, measured on the expense's CHF value. An auditor asks
+about a large expense with no receipt. Look for a duplicate of the receipt.
+If there is none, the warning stays: it is a house limit, not law.
+
+## voucher-count
+
+Warning. A calendar year has more replacement vouchers than `max_per_year`
+of [`[replacement_voucher]`](configuration.md#replacement_voucher): 10
+unless you changed it. The diagnostic points at the first one over the
+limit. Receipts go missing too often: fix how they are collected.
+
 ## flag-pending
 
 Warning, with `--review` only. A transaction is still flagged `!`: an

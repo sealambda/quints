@@ -429,6 +429,8 @@ def _main_bean(answers: Answers) -> str:
             "; `bean-check main.bean` and `fava main.bean` work too.",
             "",
             f'plugin "quints.plugins.kmu" "{cfg.entity_marker}"',
+            "; A #replacement-voucher entry keeps its voucher and carries no input VAT.",
+            f'plugin "quints.plugins.replacement_voucher" "{cfg.input_vat}"',
             'plugin "fava.plugins.link_documents"',
             "; The same entry booked twice is an error (a statement imported twice).",
             'plugin "beancount.plugins.noduplicates"',
@@ -1349,6 +1351,13 @@ quints explain vat-mismatch
    `quints check --fix` applies the fixes that need no judgement.
    `quints check --review` also lists what is still to review: `!` flags,
    entries with no document, bank balances not asserted for a quarter.
+
+**A receipt is missing?** Stop and tell the user which transaction has no
+document, so a person can look for a duplicate first: the merchant, the
+mailbox, the card provider. Only when there is none does that person attest a
+replacement voucher with `quints replacement-voucher`: who paid, what for, why
+the receipt is gone, what proves the payment. Never run it on your own and
+never make up its answers. Such an entry is booked gross, with no input VAT.
 
 After each edit, check what the edit brought:
 `quints check --review --strict --base-ref HEAD` reports only the problems

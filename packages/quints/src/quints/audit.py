@@ -20,7 +20,7 @@ from beancount.core import convert as bc_convert
 from beancount.core import data
 from beancount.core import prices as bc_prices
 
-from . import config, diagnostics, kmu, ledger, mwst
+from . import config, diagnostics, kmu, ledger, mwst, replacement_voucher
 from .invoice import verify
 
 
@@ -37,6 +37,7 @@ def audit(
         *kmu.unmapped_accounts(entries, cfg.entity_marker),
         *unvalued,
         *verify.audit(entries, ledger_path.parent, cfg),
+        *replacement_voucher.review(entries, cfg, price_map),
     ]
     last = max((e.date for e in entries if isinstance(e, data.Transaction)), default=None)
     if last is None:

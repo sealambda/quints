@@ -288,6 +288,21 @@
         }
       }
     },
+    "replacement_voucher": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "max_amount": {
+          "type": [
+            "number",
+            "string"
+          ]
+        },
+        "max_per_year": {
+          "type": "integer"
+        }
+      }
+    },
     "import": {
       "type": "object",
       "additionalProperties": false,

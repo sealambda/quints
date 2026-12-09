@@ -68,6 +68,11 @@ the filing period, and that every change to those goes into `quints.toml`
 before the period it affects. The status decides whether a booking has a
 VAT leg at all.
 
+It also says what to do when a receipt is missing: report the gap to a
+human, who looks for a duplicate first and, if there is none, attests a
+[replacement voucher](../guides/replacement-voucher.md). The agent never
+writes one on its own.
+
 The statement loop it describes:
 
 1. `quints import …` drafts statements into `staging/`.
