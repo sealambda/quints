@@ -30,7 +30,7 @@ def _next_number(number: str, issued: int, on: date, taken: list[str]) -> str:
 def _set(text: str, key: str, value: str) -> str:
     """Replace the top-level `key:` line; the rest of the file, comments
     included, stays as written."""
-    new, count = re.subn(rf"^{key}:[^\n]*$", f"{key}: {value}", text, flags=re.M)
+    new, count = re.subn(rf"^{key}:[^\n]*$", f"{key}: {value}", text, flags=re.MULTILINE)
     if count != 1:
         raise ValueError(f"expected one top-level `{key}:` line to replace, found {count}")
     return new
@@ -55,7 +55,7 @@ def copy_invoice(source: Path, period: str, on: date) -> tuple[Path, Invoice]:
     for key, value in [("number", new_number), ("issue_date", on.isoformat()), ("supply", period)]:
         text = _set(text, key, value)
     # A copy starts clean: it is neither a correction nor a credit note.
-    text = re.sub(r"^(corrected|credit_note_for):[^\n]*\n", "", text, flags=re.M)
+    text = re.sub(r"^(corrected|credit_note_for):[^\n]*\n", "", text, flags=re.MULTILINE)
 
     was = str(old.get("supply"))
     stem = source.stem.replace(was, period) if was in source.stem else f"{source.stem}-{new_number}"

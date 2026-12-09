@@ -538,12 +538,14 @@ def test_cli_init_commits_pristine_scaffold(tmp_path: Path, monkeypatch: pytest.
     assert (proj / ".git").is_dir()
     log = subprocess.run(  # noqa: S603 — fixed git argv in a test
         ["git", "-C", str(proj), "log", "--format=%s"],  # noqa: S607
+        check=True,
         capture_output=True,
         text=True,
     )
     assert log.stdout.strip() == "Scaffold books with quints init"
     status = subprocess.run(  # noqa: S603 — fixed git argv in a test
         ["git", "-C", str(proj), "status", "--porcelain"],  # noqa: S607
+        check=True,
         capture_output=True,
         text=True,
     )

@@ -24,7 +24,7 @@ from fava.ext import FavaExtensionBase
 from .. import config, payables, receivables, settlement
 from .. import inbox as inbox_mod
 
-_DRAFT_LINE = re.compile(r"^\d{4}-\d{2}-\d{2} +([*!]) ", re.M)
+_DRAFT_LINE = re.compile(r"^\d{4}-\d{2}-\d{2} +([*!]) ", re.MULTILINE)
 
 _BEANCOUNT_DIRECTIVES = (
     data.Open,

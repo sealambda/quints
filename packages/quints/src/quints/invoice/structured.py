@@ -195,11 +195,8 @@ def build(
                     AllowanceCharge(False, lines_net - sign * g.net, lbl["discount"], tax)
                 )
             breakdown.append(TaxBreakdown(tax, sign * g.net, sign * g.vat))
-    else:
-        if totals.discount:
-            allowances.append(
-                AllowanceCharge(False, sign * totals.discount, lbl["discount"], untaxed)
-            )
+    elif totals.discount:
+        allowances.append(AllowanceCharge(False, sign * totals.discount, lbl["discount"], untaxed))
     charges = [AllowanceCharge(True, p.amount, p.description, untaxed) for p in inv.pass_through]
     basis_untaxed = sign * totals.pass_through + (
         Decimal("0") if taxed else sign * (totals.subtotal - totals.discount)

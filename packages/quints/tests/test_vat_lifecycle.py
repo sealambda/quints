@@ -436,7 +436,7 @@ def test_a_year_past_the_limit_of_its_method_or_period_warns(
     # Art. 37 Abs. 1 MWSTG (Saldosteuersatz) and Art. 35 Abs. 1bis Bst. b (annual filing).
     books = tmp_path / "main.bean"
     books.write_text(
-        _CHART.split("\n2025-05-02")[0]
+        _CHART.split("\n2025-05-02", maxsplit=1)[0]
         + f"""
 2026-05-02 * "Kunde" "a big year"
   Assets:CH:GmbH:Receivable:Trade                {net * 1081000}.00 CHF

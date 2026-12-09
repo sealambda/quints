@@ -216,7 +216,7 @@ class Importer(beangulp.Importer):
         statement = self._load(filepath)
         end = statement["query"].get("intervalEnd") if statement else None
         if end:
-            return dt.datetime.fromisoformat(end.replace("Z", "+00:00")).date()
+            return dt.datetime.fromisoformat(end).date()
         return None
 
     def filename(self, filepath: str) -> str:
@@ -265,7 +265,7 @@ class Importer(beangulp.Importer):
                 if counter is not None:
                     postings.append(counter)
 
-            date = dt.datetime.fromisoformat(txn["date"].replace("Z", "+00:00")).date()
+            date = dt.datetime.fromisoformat(txn["date"]).date()
             entries.append(
                 data.Transaction(
                     meta,
@@ -301,7 +301,7 @@ def _closing_balance(
     end = statement["query"].get("intervalEnd")
     if not (closing and end):
         return None
-    end_date = dt.datetime.fromisoformat(end.replace("Z", "+00:00")).date()
+    end_date = dt.datetime.fromisoformat(end).date()
     return data.Balance(
         data.new_metadata(filepath, index),
         end_date + dt.timedelta(days=1),

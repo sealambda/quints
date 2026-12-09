@@ -91,7 +91,7 @@ def test_untagged_input_vat_reclassification_is_a_violation(tmp_path: Path) -> N
     r = _q3(
         _write(
             tmp_path,
-            BILL_AND_CREDIT.split("\n2026-07-05")[0]
+            BILL_AND_CREDIT.split("\n2026-07-05", maxsplit=1)[0]
             + """
 2026-07-06 * "VAT transition" "Reverse InputVAT"
   Expenses:CH:GmbH:Admin:Taxes          30.00 CHF
