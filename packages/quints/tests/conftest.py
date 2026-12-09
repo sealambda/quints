@@ -3,6 +3,8 @@ import os
 import pytest
 from hypothesis import settings
 
+from quints import config
+
 
 @pytest.fixture(autouse=True)
 def hermetic_git(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -25,6 +27,15 @@ def hermetic_ci(monkeypatch: pytest.MonkeyPatch) -> None:
         "GITHUB_STEP_SUMMARY",
     ):
         monkeypatch.delenv(variable, raising=False)
+
+
+@pytest.fixture(autouse=True)
+def no_config_hints() -> None:
+    """A CLI run leaves its --config and ledger hints in `quints.config`, where
+    the root callback of the next run resets them. A test that calls the library
+    directly has no callback, and would compute with the previous test's books."""
+    config.set_path(None)
+    config.use_ledger(None)
 
 
 # Property tests: few examples per run so `make check` stays fast; the weekly

@@ -7,6 +7,8 @@ build/
 *.egg-info/
 .pytest_cache/
 .ruff_cache/
+.coverage*
+coverage.xml
 site/
 .env
 .DS_Store
