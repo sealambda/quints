@@ -1,4 +1,4 @@
-"""Replacement vouchers (Eigenbeleg): a signed stand-in for a receipt that is gone.
+"""Replacement vouchers (Eigenbeleg): a stand-in for a receipt that is gone.
 
 Every booking needs a voucher (Art. 957a Abs. 2 Ziff. 2 OR). When the receipt
 of a small expense is lost, the person who paid attests what was bought, why,
@@ -53,8 +53,7 @@ LABELS: dict[str, dict[str, str]] = {
         "attestation": "Ich bestätige, dass ich diese Ausgabe für das Unternehmen getätigt "
         "habe, dass die Angaben auf diesem Beleg richtig und vollständig sind und dass der "
         "Originalbeleg nicht vorliegt und nicht wiederbeschafft werden konnte.",
-        "signed": "Datum",
-        "signature": "Unterschrift",
+        "unsigned": "Elektronisch erstellt, ohne Unterschrift",
     },
     "fr": {
         "title": "PIÈCE JUSTIFICATIVE INTERNE",
@@ -71,8 +70,7 @@ LABELS: dict[str, dict[str, str]] = {
         "attestation": "Je confirme avoir effectué cette dépense pour l'entreprise, que les "
         "indications figurant sur cette pièce sont exactes et complètes, et que le "
         "justificatif original fait défaut et n'a pas pu être obtenu à nouveau.",
-        "signed": "Date",
-        "signature": "Signature",
+        "unsigned": "Établie électroniquement, sans signature",
     },
     "it": {
         "title": "GIUSTIFICATIVO PROPRIO",
@@ -89,8 +87,7 @@ LABELS: dict[str, dict[str, str]] = {
         "attestation": "Confermo di aver sostenuto questa spesa per l'azienda, che le "
         "indicazioni riportate su questo giustificativo sono esatte e complete e che il "
         "giustificativo originale non è disponibile e non è stato possibile riottenerlo.",
-        "signed": "Data",
-        "signature": "Firma",
+        "unsigned": "Emesso elettronicamente, senza firma",
     },
 }
 

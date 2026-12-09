@@ -2080,7 +2080,7 @@ def replacement_voucher(
         f"[ok]Wrote[/] {_relative(path)}  ·  {voucher.number}  ·  "
         f"{voucher.currency} {voucher.amount:.2f}\n"
         f"Tagged {entry} #{rv.TAG} and linked the voucher. "
-        "The claimant signs it; `quints check` validates the entry."
+        "Nothing to print or sign: `quints check` validates the entry."
     )
 
 
