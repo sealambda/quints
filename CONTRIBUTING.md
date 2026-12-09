@@ -64,8 +64,9 @@ QUINTS_WEEKLY=1 uv run pytest packages/quints/tests/test_properties.py -q
 The second, `make legal-links`, checks the legal sources that the rate tables
 cite.
 
-Touching the invoice template or its PDF export? Run `make pdfcheck`: veraPDF
-validates the sample invoices as PDF/A-3a and PDF/UA-1.
+Touching a PDF template or its export? Run `make pdfcheck`: veraPDF validates
+the sample invoices as PDF/A-3a, the statements and a replacement voucher as
+PDF/A-2a, and all of them as PDF/UA-1.
 
 What each tool guards:
 
