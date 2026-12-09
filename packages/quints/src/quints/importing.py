@@ -21,8 +21,10 @@ evidenced by the ``stripe_id:`` reference on the draft, so no payment receipt
 is needed. Stripe does not reliably link an invoice to the balance transaction
 that settles it, so the pairing is correlated and ties are refused.
 
-UBS statements are read as camt.053 (one file per day) or MT940, Wise's as
-the API's JSON or as the camt.053 files Wise offers for download.
+Nobody names what a statement is: :func:`run` offers each file to every
+``[import.*]`` section of quints.toml, and exactly one must claim it. UBS
+statements are read as camt.053 (one file per day) or MT940, Wise's as the
+API's JSON or as the camt.053 files Wise offers for download.
 
 Wise statements are fetched through the SCA-capable client in
 ``beangulp_wise`` and saved as JSON next to the drafts — every import stays
@@ -36,13 +38,14 @@ from __future__ import annotations
 import json
 import os
 import re
-from collections.abc import Sequence
+from collections import Counter
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from datetime import date as TodayDate
 from decimal import Decimal
 from itertools import groupby
 from pathlib import Path
-from typing import TypeVar
+from typing import Protocol, TypeVar
 
 from beancount.core import data
 from beancount.core.amount import Amount
@@ -622,54 +625,156 @@ def _write_staging(result: ImportResult, out_dir: Path, source: str) -> None:
     raise ValueError(f"{out_dir}: another process keeps taking the staging file names")
 
 
-def run_yapeal(
-    statement: Path,
+class _Identifies(Protocol):
+    def identify(self, filepath: str) -> bool: ...
+
+
+@dataclass
+class _Source:
+    """One [import.*] section: what claims a statement, and what drafts it."""
+
+    section: str  # as quints.toml heads it
+    importers: Sequence[_Identifies]
+    run: Callable[[list[Path]], ImportResult]
+
+
+def _sources(cfg: config.Config, ledger_path: Path, out_dir: Path) -> list[_Source]:
+    sources: list[_Source] = []
+    if cfg.import_ubs:
+        sources.append(
+            _Source(
+                "[import.ubs]",
+                (ubs_camt_importer(cfg), ubs_importer(cfg)),
+                lambda paths: run_ubs(paths, ledger_path, out_dir, cfg),
+            )
+        )
+    if cfg.import_yapeal:
+        sources.append(
+            _Source(
+                "[import.yapeal]",
+                (yapeal_importer(cfg),),
+                lambda paths: run_yapeal(paths, ledger_path, out_dir, cfg),
+            )
+        )
+    if cfg.import_wise:
+        sources.append(
+            _Source(
+                "[import.wise]",
+                (wise_importer(cfg), wise_camt_importer(cfg)),
+                lambda paths: run_wise(paths, ledger_path, out_dir, cfg),
+            )
+        )
+    if cfg.import_stripe:
+        sources.append(
+            _Source(
+                "[import.stripe]",
+                (stripe_importer(cfg),),
+                lambda paths: run_stripe(paths, ledger_path, out_dir, cfg),
+            )
+        )
+    return sources
+
+
+def run(
+    statements: Sequence[Path],
     ledger_path: Path,
     out_dir: Path = DEFAULT_STAGING,
     cfg: config.Config | None = None,
-) -> ImportResult:
+) -> list[ImportResult]:
+    """Draft every statement under the account or service it belongs to.
+
+    Each file is offered to every ``[import.*]`` section, and exactly one must
+    claim it. All files are placed before any is drafted, so a file nobody
+    claims leaves staging/ as it was.
+    """
     cfg = cfg or config.get()
-    importer = yapeal_importer(cfg)
-    yapeal = _require(cfg.import_yapeal, "yapeal")
-    if not importer.identify(str(statement)):
-        raise ValueError(f"{statement} is not a Yapeal CSV statement for {yapeal.account}")
+    sources = _sources(cfg, ledger_path, out_dir)
+    configured = ", ".join(source.section for source in sources) or "none"
+    routed: dict[int, list[Path]] = {}
+    for statement in statements:
+        claims = [
+            n
+            for n, source in enumerate(sources)
+            if any(importer.identify(str(statement)) for importer in source.importers)
+        ]
+        if not claims:
+            raise ValueError(
+                f"{statement} is not a statement for any account in quints.toml "
+                f"(configured: {configured})"
+            )
+        if len(claims) > 1:
+            both = " and ".join(sources[n].section for n in claims)
+            raise ValueError(f"{statement} fits {both} — tell them apart in quints.toml")
+        routed.setdefault(claims[0], []).append(statement)
+    return [sources[n].run(paths) for n, paths in sorted(routed.items())]
 
-    existing, problems = ledger.load(ledger_path)
-    total = len(importer.extract(str(statement), existing=[]))
-    extracted = importer.extract(str(statement), existing=existing)
 
-    result = ImportResult(source=str(statement), violations=problems)
-    result.skipped_ref = total - len(extracted)
-    _split(result, extracted, _cash_pool(existing, {yapeal.account}))
-    match_receivables(result, existing, cfg)
-    match_payables(result, existing, cfg)
-    match_vat(result, existing, cfg)
-    _write_staging(result, out_dir, "yapeal")
-    return result
-
-
-def _as_one_statement(entries: Sequence[data.Directive], ref_key: str) -> list[data.Directive]:
+def _as_one_statement(
+    files: Sequence[Sequence[data.Directive]], ref_key: str
+) -> list[data.Directive]:
     """Several files of one account, read as one statement.
 
     A booking two files carry (a day downloaded twice, an MT940 that overlaps
-    the daily camt.053) is drafted once, and only the latest closing balance
-    is asserted: a balance per day is noise once the last one holds.
+    the daily camt.053) is drafted once. Within one file two entries may share
+    a reference (a hold and its release), so a reference is drafted as often
+    as the file that repeats it most. Only the latest closing balance is
+    asserted: a balance per day is noise once the last one holds.
     """
-    seen: set[str] = set()
+    drafted: Counter[str] = Counter()
     txns: list[data.Transaction] = []
     latest: dict[str, data.Balance] = {}
-    for entry in entries:
-        if isinstance(entry, data.Balance):
-            if entry.account not in latest or entry.date >= latest[entry.account].date:
-                latest[entry.account] = entry
-        elif isinstance(entry, data.Transaction):
-            ref = entry.meta.get(ref_key)
-            if isinstance(ref, str):
-                if ref in seen:
-                    continue
-                seen.add(ref)
-            txns.append(entry)
+    for entries in files:
+        in_file: Counter[str] = Counter()
+        for entry in entries:
+            if isinstance(entry, data.Balance):
+                if entry.account not in latest or entry.date >= latest[entry.account].date:
+                    latest[entry.account] = entry
+            elif isinstance(entry, data.Transaction):
+                ref = entry.meta.get(ref_key)
+                if isinstance(ref, str):
+                    in_file[ref] += 1
+                    if in_file[ref] <= drafted[ref]:
+                        continue
+                    drafted[ref] += 1
+                txns.append(entry)
     return [*sorted(txns, key=lambda t: t.date), *latest.values()]
+
+
+def _run_account(
+    name: str,
+    account: str,
+    ref_key: str,
+    importers: Sequence[CamtImporter | Mt940Importer | YapealImporter],
+    statements: Path | Sequence[Path],
+    ledger_path: Path,
+    out_dir: Path,
+    cfg: config.Config,
+) -> ImportResult:
+    """Draft one account's statements, however many files and formats they come in."""
+    paths = [statements] if isinstance(statements, Path) else list(statements)
+    chosen: list[tuple[Path, CamtImporter | Mt940Importer | YapealImporter]] = []
+    for statement in paths:
+        importer = next((i for i in importers if i.identify(str(statement))), None)
+        if importer is None:
+            raise ValueError(f"{statement} is not a statement for {account}")
+        chosen.append((statement, importer))
+
+    existing, problems = ledger.load(ledger_path)
+    raw: data.Directives = []  # without ledger dedup, to count reference skips
+    deduped: list[data.Directives] = []
+    for statement, importer in chosen:
+        raw += importer.extract(str(statement), existing=[])
+        deduped.append(importer.extract(str(statement), existing=existing))
+
+    result = ImportResult(source=", ".join(str(s) for s in paths), violations=problems)
+    result.skipped_ref = _txn_count(raw) - sum(map(_txn_count, deduped))
+    extracted = _as_one_statement(deduped, ref_key)
+    _split(result, extracted, _cash_pool(existing, {account}))
+    match_receivables(result, existing, cfg)
+    match_payables(result, existing, cfg)
+    match_vat(result, existing, cfg)
+    _write_staging(result, out_dir, name)
+    return result
 
 
 def run_ubs(
@@ -681,31 +786,25 @@ def run_ubs(
     """Draft the UBS account from camt.053 (one file per day) or MT940 statements."""
     cfg = cfg or config.get()
     ubs = _require(cfg.import_ubs, "ubs", "iban")
-    paths = [statements] if isinstance(statements, Path) else list(statements)
     importers = (ubs_camt_importer(cfg), ubs_importer(cfg))
-    chosen: list[tuple[Path, CamtImporter | Mt940Importer]] = []
-    for statement in paths:
-        importer = next((i for i in importers if i.identify(str(statement))), None)
-        if importer is None:
-            raise ValueError(f"{statement} is not a camt.053 or MT940 statement for {ubs.iban}")
-        chosen.append((statement, importer))
+    return _run_account(
+        "ubs", ubs.account, "ubs_ref", importers, statements, ledger_path, out_dir, cfg
+    )
 
-    existing, problems = ledger.load(ledger_path)
-    raw: data.Directives = []  # without ledger dedup, to count reference skips
-    deduped: data.Directives = []
-    for statement, importer in chosen:
-        raw += importer.extract(str(statement), existing=[])
-        deduped += importer.extract(str(statement), existing=existing)
 
-    result = ImportResult(source=", ".join(str(s) for s in paths), violations=problems)
-    result.skipped_ref = _txn_count(raw) - _txn_count(deduped)
-    extracted = _as_one_statement(deduped, "ubs_ref")
-    _split(result, extracted, _cash_pool(existing, {ubs.account}))
-    match_receivables(result, existing, cfg)
-    match_payables(result, existing, cfg)
-    match_vat(result, existing, cfg)
-    _write_staging(result, out_dir, "ubs")
-    return result
+def run_yapeal(
+    statements: Path | Sequence[Path],
+    ledger_path: Path,
+    out_dir: Path = DEFAULT_STAGING,
+    cfg: config.Config | None = None,
+) -> ImportResult:
+    """Draft the Yapeal account from its CSV statements."""
+    cfg = cfg or config.get()
+    yapeal = _require(cfg.import_yapeal, "yapeal")
+    importers = (yapeal_importer(cfg),)
+    return _run_account(
+        "yapeal", yapeal.account, "bank_ref", importers, statements, ledger_path, out_dir, cfg
+    )
 
 
 def run_wise(

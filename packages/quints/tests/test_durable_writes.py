@@ -77,7 +77,7 @@ def test_cli_import_warns_when_drafts_are_already_staged(tmp_path: Path) -> None
     led.write_text(_LEDGER)
     toml = tmp_path / "quints.toml"
     toml.write_text('[import.ubs]\niban = "CH9300762011623852957"\n')
-    argv = ["--config", str(toml), "import", "ubs", str(FIXTURES / "transactions.mt940")]
+    argv = ["--config", str(toml), "import", str(FIXTURES / "transactions.mt940")]
     argv += ["--out", str(tmp_path / "staging"), "-f", str(led)]
     assert runner.invoke(app, argv).exit_code == 0
     res = runner.invoke(app, argv)

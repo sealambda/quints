@@ -108,8 +108,8 @@ quints invoice invoicing/invoices/acme-2026-07.yaml   # QR-bill PDF, cross-check
 
 <!-- no-test: needs a statement file, and the network -->
 ```bash
-quints import ubs <statement.xml>   # camt.053 or MT940: drafts into staging/, never into your books
-quints prices sync                  # official BAZG/EZV daily CHF rates
+quints import <statement.xml>   # camt.053 or MT940: drafts into staging/, never into your books
+quints prices sync              # official BAZG/EZV daily CHF rates
 ```
 
 - **VAT.** Registration, a switch of method, annual filing and

@@ -45,7 +45,7 @@ books, [Getting started](getting-started.md) opens with
 | Know whether you must register for VAT | `quints vat liability` | [Register, switch method, deregister](guides/vat-registration.md) |
 | Record a registration, method switch or deregistration | `quints.toml` → `[entity]`, `[[vat.change]]` | [Register, switch method, deregister](guides/vat-registration.md) |
 | File a VAT return | `quints vat report -p 2026-Q3`, then `quints vat export` | [File your VAT return](guides/vat.md) |
-| Book bank/PSP activity | `quints import ubs <statement.xml>` | [Import statements](guides/importing.md) |
+| Book bank/PSP activity | `quints import <statement.xml>` | [Import statements](guides/importing.md) |
 | See what you owe | `quints payables` | [Import statements](guides/importing.md) |
 | Send a QR-bill invoice | `quints invoice <invoice.yaml>` | [Invoicing](guides/invoicing.md) |
 | Send the next recurring invoice | `quints invoice new --from <last.yaml> --period 2026-08` | [Invoicing](guides/invoicing.md#the-next-invoice-of-a-recurring-one) |

@@ -14,25 +14,40 @@ Importers never write to your books. The loop:
     - **VAT status:** any. It only changes how a draft is completed —
       [below](#complete-a-draft).
 
-## UBS (camt.053 or MT940)
+## Import any statement
 
 ```bash
-quints import ubs statements/ubs-2026-07-03.xml
-quints import ubs statements/ubs-2026.mt940
+quints import statements/ubs-2026-07-03.xml
+quints import statements/ubs-2026.mt940 statements/wise-eur-2026-08.xml
 ```
 
-UBS delivers camt.053 as one `.xml` file per day, and MT940 for any
-period. Pass as many files as you have, in either format: a booking that
-two of them carry is drafted once, and only the latest closing balance is
-asserted.
+You never say which bank a file is from. Each file is offered to every
+`[import.*]` section of [quints.toml](../reference/configuration.md), and
+the section whose account the file names takes it:
+
+- the UBS account by its IBAN,
+- Wise by the currency of the balance, and by `holder` if you set it,
+- Stripe by its currencies, and by its account id where the file carries it.
+
+A file that no section claims, or that fits two, stops the import before
+anything is drafted. Each account gets a staging file of its own.
 
 Every movement on the account becomes a draft in `staging/`, flagged:
 
 - `*` — complete as drafted: a rule matched and the booking is unambiguous.
 - `!` — needs your VAT decision and a linked document.
 
-Rules are `[payee regex, counter account, flag]` triples under `[import.ubs]`
-in [quints.toml](../reference/configuration.md).
+Rules are `[payee regex, counter account, flag]` triples in the account's
+section. A rule is matched against the payee, the narration and the booking
+text. On a camt.053 statement it is also matched against the counterparty's
+IBAN, which does not change with how a name is spelled.
+
+## UBS (camt.053 or MT940)
+
+The account is the `[import.ubs]` section. UBS delivers camt.053 as one
+`.xml` file per day, and MT940 for any period. Pass as many files as you
+have, in either format: a booking that two of them carry is drafted once,
+and only the latest closing balance is asserted.
 
 The two formats date a booking differently: camt.053 drafts carry the
 booking date, MT940 drafts the value date. A collective credit that
@@ -41,10 +56,12 @@ clear its own invoice.
 
 ## Yapeal (CSV)
 
-`quints import yapeal <statement.csv>` does the same for a Yapeal CSV export,
-with rules under `[import.yapeal]`. Enable it with
+`quints import <statement.csv>` does the same for a Yapeal CSV export, with
+rules under `[import.yapeal]`. Enable it with
 `quints init --importers ubs,yapeal`, or add the section to `quints.toml`.
 The sample is `statements/yapeal.csv`.
+
+The CSV does not name its account, so quints reads one Yapeal account.
 
 ## Wise and Stripe
 
@@ -56,15 +73,15 @@ quints import stripe --fetch --from 2026-07-01 --to 2026-09-30
 
 `--fetch` pulls from the APIs, with `QUINTS_WISE_API_TOKEN` (plus
 `QUINTS_WISE_PRIVATE_KEY` for SCA-protected profiles) and
-`QUINTS_STRIPE_API_KEY` from `.env`. Without it, pass fetched JSON files as
-arguments. Wise conversions are merged into one transaction. Stripe fees and
-payouts are split out, and the VAT in Stripe's own fees is drafted against
-InputVAT.
+`QUINTS_STRIPE_API_KEY` from `.env`. Without it, pass fetched JSON files to
+`quints import`. Wise conversions are merged into one transaction. Stripe
+fees and payouts are split out, and the VAT in Stripe's own fees is drafted
+against InputVAT.
 
 ### Wise without an API token
 
 ```bash
-quints import wise statements/wise-eur-2026-08.xml
+quints import statements/wise-eur-2026-08.xml
 ```
 
 Download the statement in Wise (Statements and reports → Statements) in

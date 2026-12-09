@@ -157,14 +157,14 @@ def test_cli_import_warns_dedup_unreliable(tmp_path: Path) -> None:
     led = _broken(tmp_path)
     toml = tmp_path / "quints.toml"
     toml.write_text('[import.ubs]\niban = "CH9300762011623852957"\n')
-    argv = ["--config", str(toml), "import", "ubs", str(FIXTURES / "transactions.mt940")]
+    argv = ["--config", str(toml), "import", str(FIXTURES / "transactions.mt940")]
     res = runner.invoke(app, [*argv, "--out", str(tmp_path / "s"), "-f", str(led)])
     assert res.exit_code == 0, res.output
     assert "acounts.bean" in res.output and "dedup" in res.output
 
     res = runner.invoke(app, [*argv, "--out", str(tmp_path / "s2"), "--json", "-f", str(led)])
     assert res.exit_code == 0, res.output
-    assert _mentions_both(json.loads(res.stdout)["violations"])
+    assert _mentions_both(json.loads(res.stdout)["imports"][0]["violations"])
 
 
 def test_cli_statements_pdf_renders_with_loader_errors(tmp_path: Path) -> None:

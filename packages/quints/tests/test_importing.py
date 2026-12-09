@@ -1,4 +1,4 @@
-"""Integration test for `quints import ubs` (fixture statement → staging drafts)."""
+"""Integration test for `quints import` (fixture statement → staging drafts)."""
 
 from datetime import date
 from decimal import Decimal
@@ -25,6 +25,13 @@ _CFG = config.Config(
     import_wise=config.WiseImport(holder="Muster GmbH"),
 )
 
+
+def _import(statement: Path, ledger_file: Path, out_dir: Path) -> importing.ImportResult:
+    """As `quints import <statement>` does: nobody says whose statement it is."""
+    (result,) = importing.run([statement], ledger_file, out_dir=out_dir, cfg=_CFG)
+    return result
+
+
 # One entry already imported (carries ubs_ref) and one legacy entry booked
 # before the importer existed (no ref; matched by amount + date window).
 _LEDGER = """
@@ -43,11 +50,11 @@ _LEDGER = """
 """
 
 
-def test_run_ubs_dedups_and_stages(tmp_path: Path) -> None:
+def test_import_dedups_and_stages(tmp_path: Path) -> None:
     ledger_file = tmp_path / "main.bean"
     ledger_file.write_text(_LEDGER)
 
-    result = importing.run_ubs(FIXTURE, ledger_file, out_dir=tmp_path / "staging", cfg=_CFG)
+    result = _import(FIXTURE, ledger_file, tmp_path / "staging")
 
     # 14 non-zero statement entries: 1 deduped by ref, 1 by legacy match.
     assert result.skipped_ref == 1
@@ -66,7 +73,7 @@ def test_run_ubs_dedups_and_stages(tmp_path: Path) -> None:
 
     # Re-running against a ledger containing the staged refs would skip them;
     # against the same ledger the result is identical (idempotent).
-    again = importing.run_ubs(FIXTURE, ledger_file, out_dir=tmp_path / "staging", cfg=_CFG)
+    again = _import(FIXTURE, ledger_file, tmp_path / "staging")
     assert len(again.drafts) == len(result.drafts)
 
 
@@ -152,7 +159,7 @@ def test_rules_draft_counter_legs(tmp_path: Path) -> None:
     ledger_file = tmp_path / "main.bean"
     ledger_file.write_text("2024-01-01 open Assets:CH:GmbH:Current:UBS:CHF CHF\n")
 
-    result = importing.run_ubs(FIXTURE, ledger_file, out_dir=tmp_path / "staging", cfg=_CFG)
+    result = _import(FIXTURE, ledger_file, tmp_path / "staging")
     by_payee = {d.payee: d for d in result.drafts}
 
     estv = by_payee["Eidgen÷ssische Steuerverwaltung"]
@@ -423,7 +430,7 @@ def test_match_vat_refuses_two_periods_owing_the_same_amount() -> None:
     assert not result.vat_matches and not result.drafts[0].links
 
 
-def test_run_ubs_links_the_estv_debit_to_its_period(tmp_path: Path) -> None:
+def test_import_links_the_estv_debit_to_its_period(tmp_path: Path) -> None:
     ledger_file = tmp_path / "main.bean"
     ledger_file.write_text(
         "2024-01-01 open Assets:CH:GmbH:Current:UBS:CHF CHF\n"
@@ -433,7 +440,7 @@ def test_run_ubs_links_the_estv_debit_to_its_period(tmp_path: Path) -> None:
         "    Liabilities:CH:GmbH:Tax:PayableVAT   -398.08 CHF\n"
         "    Liabilities:CH:GmbH:Tax:OutputVAT     398.08 CHF\n"
     )
-    result = importing.run_ubs(FIXTURE, ledger_file, out_dir=tmp_path / "staging", cfg=_CFG)
+    result = _import(FIXTURE, ledger_file, tmp_path / "staging")
 
     assert [n for n, _ in result.vat_matches] == ["VAT-2026-Q1"]
     assert result.out_path is not None
@@ -653,7 +660,7 @@ def test_import_allocates_once_writes_the_note_and_stays_idempotent(tmp_path: Pa
 
     ledger_file = tmp_path / "main.bean"
     ledger_file.write_text(_SHORT_LEDGER)
-    result = importing.run_ubs(FIXTURE, ledger_file, out_dir=tmp_path / "staging", cfg=_CFG)
+    result = _import(FIXTURE, ledger_file, tmp_path / "staging")
 
     by_amount = {_cash(d): d for d in result.drafts}
     split = by_amount[Decimal("4075.84")]
@@ -667,7 +674,7 @@ def test_import_allocates_once_writes_the_note_and_stays_idempotent(tmp_path: Pa
 
     booked = printer.format_entry(split)
     ledger_file.write_text(_SHORT_LEDGER + "\n" + booked)
-    again = importing.run_ubs(FIXTURE, ledger_file, out_dir=tmp_path / "again", cfg=_CFG)
+    again = _import(FIXTURE, ledger_file, tmp_path / "again")
     assert Decimal("4075.84") not in {_cash(d) for d in again.drafts}
 
     # Booked before the importer stamped refs: the legacy amount match catches it.
@@ -676,7 +683,7 @@ def test_import_allocates_once_writes_the_note_and_stays_idempotent(tmp_path: Pa
         + "\n"
         + booked.replace('  ubs_ref: "0130120TP1382853"\n', "")
     )
-    legacy = importing.run_ubs(FIXTURE, ledger_file, out_dir=tmp_path / "legacy", cfg=_CFG)
+    legacy = _import(FIXTURE, ledger_file, tmp_path / "legacy")
     assert Decimal("4075.84") not in {_cash(d) for d in legacy.drafts}
     assert Decimal("4075.84") in {_cash(t) for t, _ in legacy.legacy_matches}
 
