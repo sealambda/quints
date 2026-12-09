@@ -132,7 +132,7 @@ quints prices sync                  # official BAZG/EZV daily CHF rates
   [Import statements](https://sealambda.github.io/quints/guides/importing/).
 - **Lost receipts.** `quints replacement-voucher <file:line>` writes a
   replacement voucher (Eigenbeleg) for one small expense, in German, French
-  or Italian, for the person who paid to sign. It is filed under
+  or Italian, in the words of the person who paid. It is filed under
   `documents/` and linked from the booking. No input VAT is reclaimed on one
   (Art. 26 MWSTG), and `quints check` warns above CHF 20 or 10 a year:
   [Document an expense with a lost receipt](https://sealambda.github.io/quints/guides/replacement-voucher/).

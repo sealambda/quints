@@ -83,15 +83,12 @@
 #line(length: 100%, stroke: 0.5pt + rule)
 #v(6mm)
 
-// ── Attestation: signed by the person who paid ────────────────────────
+// ── Attestation: named and dated. Nobody signs: a voucher needs no form
+// (Art. 957a Abs. 3 OR), and an empty line would read as a missing signature.
 #block(breakable: false)[
   #L.attestation
-  #v(18mm)
-  // The date is printed; the space above the second rule is for the signature.
-  #let sign-here = line(length: 100%, stroke: 0.5pt + subtle)
-  #grid(columns: (48mm, 1fr), column-gutter: 10mm, row-gutter: 2mm, align: bottom,
-    tab(V.created), [],
-    sign-here, sign-here,
-    label(L.signed), [#label(L.signature) #h(2mm) #V.claimant],
-  )
+  #v(5mm)
+  #text(weight: "medium")[#V.claimant], #tab(V.created)
+  #v(-1mm)
+  #label(L.unsigned)
 ]
