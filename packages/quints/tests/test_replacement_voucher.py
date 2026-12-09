@@ -365,6 +365,17 @@ def test_one_voucher_per_transaction_each_with_its_number(books: Path, no_typst:
     assert (FILED / "2026-08-14.taxi.RV-2026-2.pdf").exists()
 
 
+def test_entry_is_also_found_from_the_working_directory(
+    books: Path, no_typst: dict[str, object], monkeypatch: pytest.MonkeyPatch
+):
+    """`quints check` prints paths from the repository root, which is not always
+    the folder the command is run in: a CI runner's checkout, books in a subfolder."""
+    monkeypatch.setenv("GITHUB_WORKSPACE", str(books.parent / "checkout"))
+    result = runner.invoke(app, ["replacement-voucher", _at(books, "Kiosk"), *ANSWERS])
+    assert result.exit_code == 0, result.output
+    assert "replacement-voucher" in _txn(books, "Kiosk Müller").tags
+
+
 def test_entry_that_cannot_carry_a_voucher_is_refused(books: Path):
     for where, problem in (
         ("main.bean", "is not FILE:LINE"),
