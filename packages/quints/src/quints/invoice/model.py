@@ -593,7 +593,7 @@ class Invoice(BaseModel):
             Locale.parse(v)
         except (ValueError, UnknownLocaleError) as e:
             raise ValueError(f"unknown locale {v!r} (e.g. de_CH, en, es_ES)") from e
-        lang = v.split("_")[0]
+        lang = v.split("_", maxsplit=1)[0]
         if lang not in LABELS:
             raise ValueError(
                 f"no invoice labels for language {lang!r} of locale {v!r} "
@@ -907,9 +907,9 @@ def _spread_discount(inv: Invoice, subtotal: Decimal, nets: dict[Decimal, Decima
         )
     largest = max(nets, key=lambda r: nets[r])
     rest = total
-    for r in nets:
+    for r, net in nets.items():  # only values change: safe while iterating
         if r != largest:
-            share = (total * nets[r] / subtotal).quantize(cent, ROUND_HALF_UP)
+            share = (total * net / subtotal).quantize(cent, ROUND_HALF_UP)
             nets[r] -= share
             rest -= share
     nets[largest] -= rest

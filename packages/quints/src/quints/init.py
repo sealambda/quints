@@ -1720,6 +1720,7 @@ def init_git(target: Path, paths: list[Path]) -> GitResult:
         try:
             return subprocess.run(  # noqa: S603 — fixed argv, git resolved via shutil.which
                 [git, "-C", str(target), *args],
+                check=False,  # the caller reads the return code and reports it
                 capture_output=True,
                 text=True,
                 timeout=GIT_TIMEOUT_SECONDS,

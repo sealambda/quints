@@ -5,6 +5,7 @@ from decimal import Decimal
 from pathlib import Path
 
 import pytest
+from pydantic import ValidationError
 
 from quints import config
 from quints.invoice import draft, qr, verify
@@ -680,7 +681,7 @@ def test_address_prints_where_the_envelope_window_is(tmp_path: Path):
     assert (tmp_path / "left.pdf").read_bytes()[:5] == b"%PDF-"
     # Above 45 mm the address runs into the header; no window reaches past 75.
     for bad in ({"address_window": "centre"}, {"address_top": 20}, {"address_top": 120}):
-        with pytest.raises(ValueError):
+        with pytest.raises(ValidationError):
             Brand.model_validate(bad)
 
 
@@ -713,7 +714,7 @@ def test_brand_rejects_a_non_hex_colour():
     from quints.invoice.model import Brand
 
     for bad in ("tyrian", "#6b1f4", "6b1f4a", "rgb(107,31,74)"):
-        with pytest.raises(ValueError):
+        with pytest.raises(ValidationError):
             Brand(accent=bad)
 
 
@@ -939,7 +940,7 @@ def test_issuer_bundled_fonts_switch_off_machine_fonts(
     ]:
         seen.clear()
         issuer = ISSUER.model_copy(update={"brand": brand})
-        with pytest.raises(ValueError):
+        with pytest.raises(ValueError, match="stop after capturing"):
             render.render(_domestic(), issuer, tmp_path / "inv.pdf")
         assert seen[0] is expected
 

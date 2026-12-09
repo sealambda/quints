@@ -83,7 +83,7 @@ def test_vat_report_lists_loader_errors(tmp_path: Path) -> None:
 def test_failing_balance_assertion_does_not_block_reports(tmp_path: Path) -> None:
     led = tmp_path / "main.bean"
     led.write_text(
-        BROKEN.split("\n2026-07-03")[0].replace('include "acounts.bean"\n', "")
+        BROKEN.split("\n2026-07-03", maxsplit=1)[0].replace('include "acounts.bean"\n', "")
         + "\n2026-08-01 balance Assets:CH:GmbH:Current:UBS:CHF  5.00 CHF\n"
     )
     r = mwst.compute(led, "2026-07-01", "2026-09-30", config.Config())

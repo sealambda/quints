@@ -18,5 +18,5 @@ def test_vat_rate_by_period():
 
 
 def test_vat_rate_unknown_before_2011():
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="no Swiss standard VAT rate known for 2010-12-31"):
         ledger.vat_rate(Date(2010, 12, 31))

@@ -84,11 +84,22 @@ select = [
     "C4",       # comprehensions
     "SIM",      # simplify
     "S",        # bandit (security)
+    "PGH",      # no blanket `# type: ignore` or `# noqa`: name the code
+    "PT",       # pytest style
+    "FURB",     # refurb
+    "PL",       # pylint
     "RUF",      # ruff-specific
 ]
 ignore = [
     "B008",             # function call in default — the standard typer.Option/Argument idiom
     "RUF001", "RUF002", "RUF003",  # ambiguous unicode — de/fr/it strings are core content here
+    "PT018",            # `assert a and b` reads fine, and pytest shows both operands
+    "FURB157",          # Decimal("0"): every Decimal here is built from a string, never a float
+    "PLC0415",          # imports inside functions keep `quints --help` fast
+    "PLR2004",          # "magic" numbers: Ziffern, rates and dates are the domain
+    "PLR09",            # size limits (arguments, branches): a Typer command has one parameter per flag
+    "PLW0603",          # `global`: the reliability rules cover it (`# p10: allow R6`)
+    "PLW2901",          # `line = line.strip()` inside its loop is the idiom
 ]
 
 [tool.ruff.lint.per-file-ignores]

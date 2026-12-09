@@ -439,8 +439,10 @@ def depreciation_text(plan: DepreciationPlan, cfg: config.Config | None = None) 
     due = [a for a in plan.assets if a.delta]
     if not due:
         return ""
-    width = max(len(a.expense_account) for a in due)
-    width = max(width, max(len(a.contra_account or a.account) for a in due))
+    width = max(
+        *(len(a.expense_account) for a in due),
+        *(len(a.contra_account or a.account) for a in due),
+    )
     lines = [
         f'{plan.at} * "Depreciation {plan.year} (Art. 960a OR)"',
         f'    {YEAR_KEY}: "{plan.year}"',

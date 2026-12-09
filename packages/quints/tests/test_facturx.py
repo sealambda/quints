@@ -19,7 +19,7 @@ from quints.cli import app
 
 runner = CliRunner()
 _RULES = Path(facturx.__file__).parent / "xsd_and_schematron/facturx-en16931/FACTUR-X_EN16931.xslt"
-_FAILED = re.compile(r"<svrl:failed-assert[^>]*>.*?<svrl:text>(.*?)</svrl:text>", re.S)
+_FAILED = re.compile(r"<svrl:failed-assert[^>]*>.*?<svrl:text>(.*?)</svrl:text>", re.DOTALL)
 
 HEAD = "kind: domestic\ncurrency: CHF\nissue_date: 2026-09-01\nsupply: 2026-08\ncustomer: acme\n"
 EVERYTHING = (

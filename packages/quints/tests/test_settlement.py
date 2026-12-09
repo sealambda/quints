@@ -227,7 +227,7 @@ def test_settlement_clears_rounding_to_the_declared_tax(tmp_path: Path) -> None:
 """
         for day in range(1, 8)
     )
-    books = _REAL_QUARTER.split("2026-07-02 *")[0] + (
+    books = _REAL_QUARTER.split("2026-07-02 *", maxsplit=1)[0] + (
         '2026-01-01 open Income:CH:GmbH:Rounding CHF\n  kmu: "6950"\n' + sales
     )
     led = tmp_path / "m.bean"
