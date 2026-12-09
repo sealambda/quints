@@ -18,6 +18,8 @@ fields sit, and each is read wherever it is):
 - The closing balance (``CLBD``) becomes a ``balance`` assertion.
 - ``payee_rules`` — an iterable of ``(regex, account, flag)`` — draft the
   counter leg; anything unmatched keeps the review flag and the cash leg only.
+  A rule is matched against the payee, the counterparty's account (its IBAN,
+  where it has one), the narration and the booking text.
 
 :class:`WiseImporter` reads Wise's export, which fills the same format its own
 way: no entry reference (the id sits in the bank transaction code), fees as
@@ -137,6 +139,12 @@ def _counterparty(detail: ET.Element | None, number: Decimal) -> str:
         f"{role}/Pty/PstlAdr/AdrLine",
         f"{role}/PstlAdr/AdrLine",
     )
+
+
+def _counterparty_account(detail: ET.Element | None, number: Decimal) -> str:
+    """The account paid into (a debit) or from (a credit): its IBAN, else the id given."""
+    role = "RltdPties/CdtrAcct" if number < 0 else "RltdPties/DbtrAcct"
+    return _text(detail, f"{role}/Id/IBAN", f"{role}/Id/Othr/Id")
 
 
 def _remittance(detail: ET.Element | None) -> str:
@@ -267,6 +275,8 @@ class Importer(beangulp.Importer):
                 if not number:
                     continue  # zero-amount service closings are noise
                 payee = self._payee(detail, number, booking_text)
+                # A name is spelled as the payer typed it; the account does not vary.
+                party = "\n".join(filter(None, (payee, _counterparty_account(detail, number))))
                 narration = _remittance(detail) or _text(detail, "AddtlTxInf") or booking_text
                 rows.append(
                     _Row(
@@ -276,7 +286,7 @@ class Importer(beangulp.Importer):
                         ref=f"{ref}/{n}" if ref and len(parts) > 1 else ref,
                         payee=payee,
                         narration=narration,
-                        text=f"{payee}\n{narration}\n{booking_text}",
+                        text=f"{party}\n{narration}\n{booking_text}",
                         fee=self._charge(ntry, currency, where) if len(parts) == 1 else _ZERO,
                     )
                 )
@@ -308,6 +318,13 @@ class Importer(beangulp.Importer):
 
     def filename(self, filepath: str) -> str:
         return "statement.xml"
+
+    def deduplicate(self, entries: data.Entries, existing: data.Entries) -> None:
+        """Nothing to mark: ``extract()`` already skipped what the ledger holds.
+
+        beangulp's default compares date and amount, not references, and
+        comments out a second payment of the same amount a day after the first.
+        """
 
     def extract(self, filepath: str, existing: data.Entries) -> data.Entries:
         statements = self._statements(filepath)

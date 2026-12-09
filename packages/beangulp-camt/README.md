@@ -33,8 +33,9 @@ a few fields sit, and each field is read wherever it is. Swiss banks deliver
   the day after (beancount balances are beginning-of-day).
 - Optional `payee_rules` draft the counter leg: an iterable of
   `(regex, account, flag)` matched case-insensitively against the payee, the
-  narration and the booking text. Unmatched entries keep the `!` review flag
-  and the cash leg only.
+  counterparty's account (its IBAN, where it has one), the narration and the
+  booking text. Unmatched entries keep the `!` review flag and the cash leg
+  only.
 - Refuses a file with statements for more than one account unless `iban=`
   picks one, and any XML with a document type declaration.
 
@@ -55,7 +56,30 @@ entries = importer.extract("statement.xml", existing=ledger_entries)
 ```
 
 Works standalone (as above) or as a regular importer in a beangulp
-`import_config.py`.
+`import_config.py`:
+
+```python
+import beangulp
+from beangulp_camt import Importer, WiseImporter
+
+importers = [
+    Importer("Assets:Bank:Checking", iban="CH93 0076 2011 6238 5295 7"),
+    Importer("Assets:Bank:Savings", iban="CH56 0483 5012 3456 7800 9"),
+    WiseImporter({"EUR": "Assets:Wise:EUR"}, fees_account="Expenses:BankFees:Wise"),
+]
+
+if __name__ == "__main__":
+    beangulp.Ingest(importers)()
+```
+
+`python import_config.py extract downloads/` then hands each file to the
+importer of its account. Give every `Importer` its `iban=` here: without one
+it accepts any camt.053 file, Wise's too, and beangulp refuses a file that two
+importers accept.
+
+Duplicates are found by reference only. beangulp's own comparison of date and
+amount is switched off, because it would drop a second payment of the same
+amount a day after the first.
 
 ## Wise
 
