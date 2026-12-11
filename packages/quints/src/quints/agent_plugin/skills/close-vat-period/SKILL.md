@@ -15,8 +15,9 @@ to them or their Treuhänder.
 
 ## 0. Is there a VAT period to close?
 
-`AGENTS.md` (section *VAT status*) and `quints vat status --json` say how
-the entity files today: the method and the period length. Under the
+The books' own instructions, written by `quints init` (section *VAT
+status*), and `quints vat status --json` say how the entity files today:
+the method and the period length. Under the
 Saldosteuersatz method the period is a half-year.
 
 To see every ended period that isn't settled yet, with its return's due

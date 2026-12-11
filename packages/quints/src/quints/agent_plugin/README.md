@@ -11,8 +11,8 @@ Skills for an AI agent that keeps Swiss books with
   completeness, reported, exported for upload, settled, then tracked until
   it is paid.
 
-The skills say how a job is done. The books' own `AGENTS.md`, written by
-`quints init`, says who the company is: legal form, VAT status, importers.
+The skills say how a job is done. The books' own instructions, written by
+`quints init`, say who the company is: legal form, VAT status, importers.
 
 ## Not professional tax advice
 
@@ -57,10 +57,9 @@ In Claude Code:
 /plugin install quints --marketplace sealambda/quints
 ```
 
-Books scaffolded by `quints init` already carry the skills, in
-`.claude/skills/` and `.agents/skills/`, so Codex, Cursor, Copilot,
-opencode and the other agents that read those directories find them too.
-After upgrading quints, refresh them from inside the books:
+Books scaffolded by `quints init` already carry the skills, where Codex,
+Cursor, Copilot, opencode and the other agents find them too. After
+upgrading quints, refresh them from inside the books:
 
 ```bash
 quints skills install

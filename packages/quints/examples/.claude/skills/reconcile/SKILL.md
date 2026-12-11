@@ -17,8 +17,8 @@ to them or their Treuhänder.
 
 ## 1. Import
 
-`AGENTS.md` lists the importers configured in `quints.toml` and what each
-needs. For example:
+The books' own instructions, written by `quints init`, list the importers
+configured in `quints.toml` and what each needs. For example:
 
 ```bash
 quints import <statement.xml>

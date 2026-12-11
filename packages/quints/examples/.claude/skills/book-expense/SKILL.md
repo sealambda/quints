@@ -17,8 +17,9 @@ to them or their Treuhänder.
 
 ## 1. Read the VAT status first
 
-`AGENTS.md` (section *VAT status*) and `[entity]` in `quints.toml` say
-whether the books are VAT-registered and under which method. A
+The books' own instructions, written by `quints init` (section *VAT
+status*), and `[entity]` in `quints.toml` say whether the books are
+VAT-registered and under which method. A
 `[[vat.change]]` entry means the method on the **invoice date** applies.
 The account names used below are under `[accounts]` in `quints.toml`.
 
@@ -33,8 +34,8 @@ and any Swiss VAT number (`CHE-xxx.xxx.xxx MWST`) or reverse-charge note
 
 Choose from the chart in `accounts.bean`; `quints report konten` lists
 the KMU codes in use. If nothing fits, open a new account with the KMU
-code it rolls up to (`AGENTS.md`, *Extending the chart of accounts*)
-rather than force-fitting an existing one.
+code it rolls up to (the books' instructions, *Extending the chart of
+accounts*) rather than force-fitting an existing one.
 
 **Einzelfirma: the owner's own pension and AHV** are the owner's, not the
 business's. A Säule 3a payment is private: book it to the private account
@@ -86,7 +87,8 @@ mirror the original.
   it already booked.
 - **Not paid yet:** against `payable`, with the supplier's invoice number
   in `bill:`, the term in `due:`, and a `^<bill>` link. The bank draft that
-  pays it clears the liability (`AGENTS.md`, *The loop — money out*).
+  pays it clears the liability (the books' instructions, *The loop — money
+  out*).
 - **Paid personally by an owner:** ask whether it is to be reimbursed (a
   loan from the owner) or a contribution, and to which account.
 
@@ -119,9 +121,8 @@ that the account's KMU code lands in a statement row, that every foreign
 amount has a rate, and the VAT return of every period not settled yet: a
 VAT leg that doesn't match net × rate fails here. Each problem names its
 `file:line` and a code. `quints check --json` lists them under `errors`
-and `warnings` (the flag also keeps the output the same where
-`QUINTS_OUTPUT_FORMAT` is set), and this says what a code means and how
-to fix it, with no network:
+and `warnings`, and this says what a code means and how to fix it, with
+no network:
 
 ```bash
 quints explain vat-mismatch
@@ -134,9 +135,6 @@ it leaves to review (a `!` flag, an entry with no document):
 ```sh
 quints check --review --strict --base-ref HEAD
 ```
-
-Books scaffolded by `quints init` run it in Claude Code after every edit
-(`.claude/settings.json`).
 
 Show the user the entry, with the VAT decision and the reason for it, and
 what it does to the figures:

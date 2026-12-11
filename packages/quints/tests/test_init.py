@@ -484,6 +484,13 @@ def test_skills_install_refreshes_only_the_skills(tmp_path: Path):
     assert not (tmp_path / ".claude").exists()
 
 
+def test_plugin_text_names_no_agent_or_settings_file():
+    # Claude's plugin directory refuses a version whose text names one.
+    banned = re.compile(r"AGENTS\.md|CLAUDE\.md|\.claude|\.agents|settings\.json")
+    for page in PLUGIN.rglob("*.md"):
+        assert not banned.search(page.read_text()), page
+
+
 def test_plugin_manifests_point_at_the_packaged_skills():
     # The marketplace installs the folder `quints init` copies from, and its
     # version follows quints: Claude Code only updates a plugin on a new version.
