@@ -143,7 +143,7 @@ wheels = [
 
 [[package]]
 name = "beangulp-camt"
-version = "0.2.0"
+version = "0.2.1"
 source = { editable = "packages/beangulp-camt" }
 dependencies = [
     { name = "beancount" },
@@ -166,7 +166,7 @@ dev = [{ name = "pytest", specifier = ">=8" }]
 
 [[package]]
 name = "beangulp-mt940"
-version = "0.2.0"
+version = "0.2.1"
 source = { editable = "packages/beangulp-mt940" }
 dependencies = [
     { name = "beancount" },
@@ -191,7 +191,7 @@ dev = [{ name = "pytest", specifier = ">=8" }]
 
 [[package]]
 name = "beangulp-stripe"
-version = "0.3.0"
+version = "0.3.1"
 source = { editable = "packages/beangulp-stripe" }
 dependencies = [
     { name = "beancount" },
@@ -216,7 +216,7 @@ dev = [{ name = "pytest", specifier = ">=8" }]
 
 [[package]]
 name = "beangulp-wise"
-version = "0.2.0"
+version = "0.2.1"
 source = { editable = "packages/beangulp-wise" }
 dependencies = [
     { name = "beancount" },
@@ -252,7 +252,7 @@ dev = [
 
 [[package]]
 name = "beangulp-yapeal"
-version = "0.1.3"
+version = "0.1.4"
 source = { editable = "packages/beangulp-yapeal" }
 dependencies = [
     { name = "beancount" },
@@ -291,7 +291,7 @@ wheels = [
 
 [[package]]
 name = "beanprice-bazg"
-version = "0.2.2"
+version = "0.2.3"
 source = { editable = "packages/beanprice-bazg" }
 dependencies = [
     { name = "requests" },
@@ -2324,7 +2324,7 @@ wheels = [
 
 [[package]]
 name = "quints"
-version = "0.27.0"
+version = "0.27.1"
 source = { editable = "packages/quints" }
 dependencies = [
     { name = "babel" },

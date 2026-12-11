@@ -1,6 +1,6 @@
 [project]
 name = "quints"
-version = "0.27.0"
+version = "0.27.1"
 description = "Swiss VAT & accounting toolkit for plain-text (beancount) books: MWST reports and quarterly settlement, Bezugsteuer helpers, BAZG daily FX rates, QR-bill invoicing, KMU statutory statements, and statement importers (UBS camt.053 and MT940, Yapeal, Wise, Stripe) that draft into a staging area"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -14,12 +14,12 @@ keywords = [
 dependencies = [
     "babel>=2.13",
     "beancount>=3.2.0",
-    "beangulp-camt>=0.2.0",
-    "beangulp-mt940>=0.2.0",
-    "beangulp-stripe>=0.3.0",
-    "beangulp-wise[sca]>=0.2.0",
-    "beangulp-yapeal>=0.1.3",
-    "beanprice-bazg>=0.2.2",
+    "beangulp-camt>=0.2.1",
+    "beangulp-mt940>=0.2.1",
+    "beangulp-stripe>=0.3.1",
+    "beangulp-wise[sca]>=0.2.1",
+    "beangulp-yapeal>=0.1.4",
+    "beanprice-bazg>=0.2.3",
     "fava>=1.30",
     "pydantic>=2.7",
     "python-stdnum>=1.20",
