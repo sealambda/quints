@@ -485,8 +485,13 @@ def test_skills_install_refreshes_only_the_skills(tmp_path: Path):
 
 
 def test_plugin_text_names_no_agent_or_settings_file():
-    # Claude's plugin directory refuses a version whose text names one.
-    banned = re.compile(r"AGENTS\.md|CLAUDE\.md|\.claude|\.agents|settings\.json")
+    # Claude's plugin directory refuses a version whose text names one, gives
+    # setup steps, or holds a token its word match reads as a web address
+    # (`.xxx` is a real top-level domain) or as an odd link (`[[table]]`).
+    banned = re.compile(
+        r"AGENTS\.md|CLAUDE\.md|\.claude|\.agents|settings\.json"
+        r"|(?i:install)|git clone|\.xxx\b|\[\["
+    )
     for page in PLUGIN.rglob("*.md"):
         assert not banned.search(page.read_text()), page
 

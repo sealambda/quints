@@ -43,37 +43,21 @@ reads to its model provider: read
 [Your data](https://sealambda.github.io/quints/reference/ai-agents/#your-data)
 before you point it at real books.
 
-## Install
+## Setup
 
-The skills need the `quints` command:
-
-```bash
-uv tool install quints
-```
-
-In Claude Code:
-
-```text
-/plugin install quints --marketplace sealambda/quints
-```
-
-Books scaffolded by `quints init` already carry the skills, where Codex,
-Cursor, Copilot, opencode and the other agents find them too. After
-upgrading quints, refresh them from inside the books:
-
-```bash
-quints skills install
-```
+The skills run the `quints` command, so it has to be on the agent's path.
+[Getting started](https://sealambda.github.io/quints/getting-started/)
+says how to set it up. Books scaffolded by `quints init` already carry the
+skills, where Codex, Cursor, Copilot, opencode and the other agents find
+them too:
+[Working with AI agents](https://sealambda.github.io/quints/reference/ai-agents/#skills)
+says how to keep them current after an upgrade.
 
 ## Try it
 
-The repository's example project is a demo GmbH with a booked quarter
-and an unimported UBS statement:
-
-```bash
-git clone https://github.com/sealambda/quints
-cd quints/packages/quints/examples
-```
+The [quints repository](https://github.com/sealambda/quints) holds an
+example project under `packages/quints/examples`: a demo GmbH with a booked
+quarter and an unimported UBS statement.
 
 Open your agent there and ask:
 

@@ -18,16 +18,16 @@ to them or their Treuhänder.
 ## 1. Read the VAT status first
 
 The books' own instructions, written by `quints init` (section *VAT
-status*), and `[entity]` in `quints.toml` say whether the books are
-VAT-registered and under which method. A
-`[[vat.change]]` entry means the method on the **invoice date** applies.
-The account names used below are under `[accounts]` in `quints.toml`.
+status*), and the `entity` table in `quints.toml` say whether the books
+are VAT-registered and under which method. A dated `change` entry under
+`vat` means the method on the **invoice date** applies. The account names
+used below are in the `accounts` table of `quints.toml`.
 
 ## 2. Read the document
 
 Capture the payee (the legal entity in the footer, not the brand), the
 invoice date, the currency, net, VAT and gross amounts, what was bought,
-and any Swiss VAT number (`CHE-xxx.xxx.xxx MWST`) or reverse-charge note
+and any Swiss VAT number (`CHE-123.456.789 MWST`) or reverse-charge note
 ("VAT 0%", "reverse charge", the buyer's own VAT number).
 
 ## 3. Pick the expense account
@@ -120,7 +120,7 @@ It is the gate. Beyond the balances and the document links, it checks
 that the account's KMU code lands in a statement row, that every foreign
 amount has a rate, and the VAT return of every period not settled yet: a
 VAT leg that doesn't match net × rate fails here. Each problem names its
-`file:line` and a code. `quints check --json` lists them under `errors`
+file, line and a code. `quints check --json` lists them under `errors`
 and `warnings`, and this says what a code means and how to fix it, with
 no network:
 

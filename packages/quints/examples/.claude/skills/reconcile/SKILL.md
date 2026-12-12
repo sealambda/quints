@@ -69,7 +69,7 @@ quints payables
 
 The check must pass. It checks the ledger, the statements and the VAT
 return of every period not settled yet; each problem names its
-`file:line` and a code, and `quints explain <code>` says how to fix it,
+file, line and a code, and `quints explain <code>` says how to fix it,
 with no network. `--review` adds what is still to review: a `!` flag left
 in the books, an entry with no document, a bank account whose balance
 wasn't asserted for a quarter. The other two show what is still open.
