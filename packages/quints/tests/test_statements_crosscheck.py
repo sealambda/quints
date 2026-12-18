@@ -326,4 +326,4 @@ def test_reserves_keeps_its_old_figure_as_a_subtotal(tmp_path: Path) -> None:
     equity = {r["key"]: r["amount"] for r in json.loads(res.stdout)["equity"]}
     assert equity == {"share_capital": "20000.00", "reserves": "1000.00"}
     text = runner.invoke(app, ["report", "bilanz", "--at", "2026-12-31", "-f", str(led)]).output
-    assert text.count("Reserves") == 1 and "Own shares" in text and "-500.00" in text
+    assert text.count("Reserves") == 1 and "Own capital shares" in text and "-500.00" in text

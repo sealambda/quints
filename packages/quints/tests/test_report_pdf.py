@@ -70,6 +70,9 @@ def test_bilanz_lines_structure_and_swiss_numbers(tmp_path: Path):
     english = report_pdf.bilanz_lines(bilanz, "en")
     assert next(ln["label"] for ln in english if ln["rule"]) == "Total assets"
     assert next(ln["amount"] for ln in english if ln["rule"]) == "1,170.00"
+    for lang, total in (("fr", "Total des actifs"), ("it", "Totale attivi")):
+        line = next(ln for ln in report_pdf.bilanz_lines(bilanz, lang) if ln["rule"])
+        assert (line["label"], line["amount"]) == (total, "1'170.00")
 
 
 def test_erfolg_lines_flip_expense_signs(tmp_path: Path):
@@ -77,7 +80,7 @@ def test_erfolg_lines_flip_expense_signs(tmp_path: Path):
     lines = report_pdf.erfolg_lines(erfolg, "en")
     fee = next(ln for ln in lines if ln["code"] == "6940")
     assert fee["amount"] == "-10.00"  # expenses shown negative
-    assert lines[-1]["label"] == "Profit/loss for the year"
+    assert lines[-1]["label"] == "Annual profit or annual loss"
     assert lines[-1]["amount"] == "180.00"
 
 
@@ -87,6 +90,26 @@ def test_render_pdf_produces_file(tmp_path: Path):
         bilanz, erfolg, "de", tmp_path / "statements.pdf", issuer_path=Path("invoicing/issuer.yaml")
     )
     assert out.exists() and out.stat().st_size > 10_000
+    assert out.read_bytes()[:5] == b"%PDF-"
+
+
+@pytest.mark.parametrize(
+    ("lang", "title", "as_at", "place", "fx"),
+    [
+        ("fr", "Bilan et compte de résultat 2026", "au 30 juin 2026", "Lieu, date", "au cours du"),
+        ("it", "Bilancio e conto economico 2026", "al 30 giu 2026", "Luogo, data", "al cambio del"),
+    ],
+)
+def test_the_pdf_reads_in_french_and_italian(
+    tmp_path: Path, lang: str, title: str, as_at: str, place: str, fx: str
+):
+    bilanz, erfolg = _reports(tmp_path)
+    ctx = report_pdf.build_context(bilanz, erfolg, lang)
+    assert ctx["document"] == {"title": title}
+    assert ctx["bilanz"]["subtitle"] == f"{as_at} · Art. 959a CO · CHF"  # pyright: ignore[reportIndexIssue]
+    assert ctx["signatures"]["place_date"] == place  # pyright: ignore[reportIndexIssue]
+    assert fx in ctx["bilanz"]["note"]  # pyright: ignore[reportIndexIssue]
+    out = report_pdf.render_pdf(bilanz, erfolg, lang, tmp_path / "s.pdf")
     assert out.read_bytes()[:5] == b"%PDF-"
 
 
@@ -104,7 +127,7 @@ def test_prior_year_column_keeps_lines_only_one_year_has(tmp_path: Path):
     assert (lines[-1]["amount"], lines[-1]["prior"]) == ("180.00", "-50.00")
     # the 2025-only row keeps its statutory place: after revenue, before EBIT
     order = [ln["code"] or ln["label"] for ln in lines]
-    assert order.index("3400") < order.index("6570") < order.index("Operating result (EBIT)")
+    assert order.index("3400") < order.index("6570") < order.index(kmu.label("ebit", "en"))
     # every line of either year, each once
     assert len(lines) == len({(ln["code"], ln["label"]) for ln in lines})
 

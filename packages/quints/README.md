@@ -42,7 +42,7 @@ Needs Python 3.11+. Typst, for the PDFs, comes bundled.
   belongs to. Re-imports are idempotent, and payments are matched to open
   invoices by reference or amount.
 - **Statutory statements**: Bilanz and Erfolgsrechnung (OR Art. 959a/959b)
-  by KMU Kontenrahmen code, in English or German, in the terminal or as PDF.
+  by KMU Kontenrahmen code, in English, German, French or Italian, in the terminal or as PDF.
 - **Year-end**: a closing checklist, the depreciation entry and the FX
   revaluation (Art. 960 ff. OR), at official BAZG/EZV rates via
   [beanprice-bazg](https://pypi.org/project/beanprice-bazg/).
@@ -65,3 +65,8 @@ and ship date-ranged in code.
 GPL-2.0-only, the license beancount itself uses. quints is not
 professional tax or legal advice and comes without warranty. You, or your
 Treuhänder, stay responsible for what you file and sign.
+
+The account names in `kontenrahmen.toml` are the Schulkontenrahmen KMU by
+Mattle, Helbling and Pfaff, ©
+[SwissAccounting](https://www.swissaccounting.org/kontenrahmen), Zürich. They
+are reproduced with the source acknowledged, which is what the publisher asks.

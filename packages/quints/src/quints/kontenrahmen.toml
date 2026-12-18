@@ -1,0 +1,1255 @@
+# Schweizer Kontenrahmen KMU: Offizielle Schulversion (Schulkontenrahmen KMU).
+# Mattle / Helbling / Pfaff. © SwissAccounting, Zürich.
+# https://www.swissaccounting.org/kontenrahmen: the German, French, Italian
+# and English editions of October 2024.
+#
+# Each edition prints its terms: "Vervielfältigungen jeder Art und
+# elektronische Verbreitung nur mit Quellenangabe gestattet." (Reproductions
+# of any kind and electronic distribution are only permitted if the source is
+# acknowledged.) Keep this notice with the names wherever they are copied.
+#
+# [chart] is that text, code by code: classes (1 digit), groups (2 and 3) and
+# accounts (4). It differs from the print in these places only:
+#   - class headings are in capitals in fr/it/en (French without accents);
+#     here in sentence case
+#   - apostrophes are all ' and words hyphenated at a line end are joined
+#   - de 2820 (Einzelunternehmen): "Kapitalanlagen" is "Kapitaleinlagen", as
+#     in the print's own 2810 and in its fr/it editions
+#   - fr 110: a space is added in "prestations de"
+#   - it 1045: a space is added after the slash
+#   - en 210, 220, 2210, 24, 260, 1529: misprints corrected in "liabilities",
+#     "similar" and "adjustments"; 3700 starts with a capital
+# The German was compared with the publisher's spreadsheet of 29.11.2024. The
+# spreadsheet mislabels class 9: the PDF's "Abschluss" is used.
+#
+# The Personengesellschaft equity block (2800-2880, one set per partner) is
+# left out: quints has no such legal form yet.
+
+[chart.1]
+de = "Aktiven"
+fr = "Actifs"
+it = "Attivi"
+en = "Assets"
+
+[chart.10]
+de = "Umlaufvermögen"
+fr = "Actif circulant"
+it = "Attivo circolante"
+en = "Current assets"
+
+[chart.100]
+de = "Flüssige Mittel"
+fr = "Trésorerie"
+it = "Liquidità"
+en = "Cash and cash equivalents"
+
+[chart.1000]
+de = "Kasse"
+fr = "Caisse"
+it = "Cassa"
+en = "Cash on hand"
+
+[chart.1020]
+de = "Bankguthaben"
+fr = "Avoirs en banque"
+it = "Averi bancari"
+en = "Cash at bank (incl. Postfinance)"
+
+[chart.1045]
+de = "Kreditkarten / Debitkarten"
+fr = "Cartes de crédit / Cartes de débit"
+it = "Carte di credito / Carte di debito"
+en = "Credit cards / debit cards"
+
+[chart.106]
+de = "Kurzfristig gehaltene Aktiven mit Börsenkurs"
+fr = "Avoirs cotés en bourse détenus à court terme"
+it = "Attivi quotati in borsa detenuti a breve termine"
+en = "Current assets with a stock exchange price"
+
+[chart.1060]
+de = "Wertschriften kurzfristig gehalten"
+fr = "Actifs cotés en bourse détenus à court terme"
+it = "Titoli detenuti a breve termine"
+en = "Securities (with stock exchange price)"
+
+[chart.1069]
+de = "Wertberichtigungen Wertschriften kurzfristig gehalten"
+fr = "Corrections de valeur des actifs cotés en bourse détenus à court terme"
+it = "Rettifiche di valore titoli detenuti a breve termine"
+en = "Accumulated valuation adjustments on securities"
+
+[chart.110]
+de = "Forderungen aus Lieferungen und Leistungen"
+fr = "Créances résultant de la vente de biens et de prestations de services"
+it = "Crediti da forniture e prestazioni"
+en = "Trade receivables / Accounts receivable"
+
+[chart.1100]
+de = "Forderungen aus Lieferungen und Leistungen (Debitoren)"
+fr = "Créances résultant de la vente de biens et de prestations de services (Débiteurs)"
+it = "Crediti da forniture e prestazioni (Debitori)"
+en = "Trade receivables / Accounts receivable"
+
+[chart.1109]
+de = "Wertberichtigungen Forderungen aus Lieferungen und Leistungen"
+fr = "Corrections de valeur des créances résultant de la vente de biens et de prestations de services"
+it = "Rettifiche di valore crediti da forniture e prestazioni"
+en = "Accumulated value adjustments on trade receivables"
+
+[chart.114]
+de = "Übrige kurzfristige Forderungen"
+fr = "Autres créances à court terme"
+it = "Altri crediti a breve termine"
+en = "Other current receivables"
+
+[chart.1140]
+de = "Vorschüsse und Darlehen"
+fr = "Avances et prêts"
+it = "Anticipi e prestiti"
+en = "Advances and loans"
+
+[chart.1149]
+de = "Wertberichtigungen Vorschüsse und Darlehen"
+fr = "Corrections de valeur des avances et des prêts"
+it = "Rettifiche di valore anticipi e prestiti"
+en = "Accumulated value adjustments on advances and loans"
+
+[chart.1170]
+de = "Vorsteuer MWST Material, Waren, Dienstleistungen, Energie, Kl. 4"
+fr = "Impôt préalable s/matériel, marchandises, prestations et énergie, classe 4"
+it = "Imposta precedente IVA su materiale, merce, servizi e energia, classe 4"
+en = "Input Tax VAT on cost of materials, goods, services, energy"
+
+[chart.1171]
+de = "Vorsteuer MWST Investitionen, übriger Betriebsaufwand, Kl.1/5-8"
+fr = "Impôt préalable s/investissements et autres charges d'exploitation, classes 1/5-8"
+it = "Imposta precedente IVA su investimenti e altri costi d'esercizio, classi 1/5-8"
+en = "Input Tax VAT on investments and other operating costs"
+
+[chart.1176]
+de = "Verrechnungssteuerguthaben"
+fr = "Créances envers l'impôt anticipé"
+it = "Credito imposta preventiva"
+en = "Withholding tax receivable"
+
+[chart.1179]
+de = "Quellensteuer"
+fr = "Impôt à la source"
+it = "Imposte alla fonte"
+en = "Tax at source on wages and salaries receivable / Withholding tax on …"
+
+[chart.1180]
+de = "Forderungen gegenüber Sozialversicherungen und Vorsorgeeinrichtungen"
+fr = "Créances envers les assurances sociales et institutions de prévoyance"
+it = "Crediti da assicurazioni sociali e istituti di previdenza"
+en = "Receivables from social security and pension funds"
+
+[chart.1190]
+de = "Sonstige kurzfristige Forderungen"
+fr = "Autres créances à court terme"
+it = "Altri crediti a breve termine"
+en = "Other current receivables"
+
+[chart.1199]
+de = "Wertberichtigungen sonstige kurzfristige Forderungen"
+fr = "Corrections de valeur autres créances à court terme"
+it = "Rettifiche di valore altri crediti a breve termine"
+en = "Accumulated value adjustments on other current receivables"
+
+[chart.120]
+de = "Vorräte und nicht fakturierte Dienstleistungen"
+fr = "Stocks et prestations de services non facturées"
+it = "Scorte e prestazioni di servizi non fatturate"
+en = "Inventories and non-invoiced services"
+
+[chart.1200]
+de = "Vorräte"
+fr = "Stocks"
+it = "Scorte"
+en = "Inventories"
+
+[chart.1250]
+de = "Handelswaren in Konsignation"
+fr = "Marchandises en consignation"
+it = "Merce in consegna"
+en = "Goods in consignment"
+
+[chart.1260]
+de = "Fertige Erzeugnisse"
+fr = "Produits finis"
+it = "Prodotti finiti"
+en = "Finished goods"
+
+[chart.1270]
+de = "Unfertige Erzeugnisse"
+fr = "Produits en cours de fabrication"
+it = "Prodotti in corso di fabbricazione"
+en = "Unfinished goods"
+
+[chart.1280]
+de = "Nicht fakturierte Dienstleistungen"
+fr = "Prestations de services non facturées"
+it = "Prestazioni di servizi non fatturate"
+en = "Non-invoiced services"
+
+[chart.130]
+de = "Aktive Rechnungsabgrenzungen"
+fr = "Actifs de régularisation"
+it = "Ratei e risconti attivi"
+en = "Accrued income and prepaid expenses"
+
+[chart.1300]
+de = "Aktive Rechnungsabgrenzungen"
+fr = "Actifs de régularisation"
+it = "Ratei e risconti attivi"
+en = "Accrued income and prepaid expenses"
+
+[chart.14]
+de = "Anlagevermögen"
+fr = "Actif immobilisé"
+it = "Attivo fisso"
+en = "Non-current assets"
+
+[chart.140]
+de = "Finanzanlagen"
+fr = "Immobilisations financières"
+it = "Immobilizzazioni finanziarie"
+en = "Financial assets"
+
+[chart.1400]
+de = "Wertschriften des Anlagevermögens"
+fr = "Titres de l'actif immobilisé"
+it = "Titoli dell'attivo fisso"
+en = "Securities"
+
+[chart.1409]
+de = "Wertberichtigungen Wertschriften des Anlagevermögens"
+fr = "Corrections de valeur des titres de l'actif immobilisé"
+it = "Rettifiche di valore titoli dell'attivo fisso"
+en = "Accumulated value adjustment on securities"
+
+[chart.1440]
+de = "Darlehen"
+fr = "Prêts"
+it = "Prestiti"
+en = "Loans"
+
+[chart.1441]
+de = "Hypotheken"
+fr = "Hypothèques"
+it = "Prestiti ipotecari"
+en = "Mortgages"
+
+[chart.1449]
+de = "Wertberichtigungen langfristige Forderungen"
+fr = "Corrections de valeur des créances à long terme"
+it = "Rettifiche di valore crediti a lungo termine"
+en = "Accumulated value adjustment on loans and mortgages"
+
+[chart.148]
+de = "Beteiligungen"
+fr = "Participations"
+it = "Partecipazioni"
+en = "Shareholdings"
+
+[chart.1480]
+de = "Beteiligungen"
+fr = "Participations"
+it = "Partecipazioni"
+en = "Shareholdings"
+
+[chart.1489]
+de = "Wertberichtigungen Beteiligungen"
+fr = "Corrections de valeur des participations"
+it = "Rettifiche di valore partecipazioni"
+en = "Accumulated value adjustments on shareholdings"
+
+[chart.150]
+de = "Mobile Sachanlagen"
+fr = "Immobilisations corporelles meubles"
+it = "Immobilizzazioni materiali mobiliari"
+en = "Movable tangible fixed assets"
+
+[chart.1500]
+de = "Maschinen und Apparate"
+fr = "Machines et appareils"
+it = "Macchine e attrezzature"
+en = "Machinery"
+
+[chart.1509]
+de = "Abschreibungen und Wertberichtigungen Maschinen und Apparate"
+fr = "Amortissements et corrections de valeur des machines et appareils"
+it = "Ammortamenti e rettifiche di valore macchine e attrezzature"
+en = "Accumulated depreciation and value adjustments on machinery"
+
+[chart.1510]
+de = "Mobiliar und Einrichtungen"
+fr = "Mobilier et installations"
+it = "Mobilio e installazioni"
+en = "Equipment and facilities"
+
+[chart.1519]
+de = "Abschreibungen und Wertberichtigungen Mobiliar und Einrichtungen"
+fr = "Amortissements et corrections de valeur du mobilier et des installations"
+it = "Ammortamenti e rettifiche di valore mobilio e installazioni"
+en = "Accumulated depreciation and value adjustments on equipment and facilities"
+
+[chart.1520]
+de = "Büromaschinen, Informatik, Kommunikationstechnologie"
+fr = "Machines de bureau, informatique, systèmes de communication"
+it = "Macchine ufficio, informatica e tecnologia della comunicazione"
+en = "Office equipment (incl. ICT)"
+
+[chart.1529]
+de = "Abschreibungen und Wertberichtigungen Büromaschinen, Informatik, Kommunikationstechnologie"
+fr = "Amortissements et corrections de valeur des machines de bureau, informatique, systèmes de communication"
+it = "Ammortamenti e rettifiche di valore macchine ufficio, informatica e tecnologia della comunicazione"
+en = "Accumulated depreciation and value adjustments on office equipment (incl. ICT)"
+
+[chart.1530]
+de = "Fahrzeuge"
+fr = "Véhicules"
+it = "Veicoli"
+en = "Vehicles"
+
+[chart.1539]
+de = "Abschreibungen und Wertberichtigungen Fahrzeuge"
+fr = "Amortissements et corrections de valeur des véhicules"
+it = "Ammortamenti e rettifiche di valore veicoli"
+en = "Accumulated depreciation and value adjustments on vehicles"
+
+[chart.1590]
+de = "Übrige mobile Sachanlagen"
+fr = "Autres immobilisations corporelles"
+it = "Altre immobilizzazioni materiali"
+en = "Other movable tangible assets"
+
+[chart.1599]
+de = "Abschreibungen und Wertberichtigungen übrige mobile Sachanlagen"
+fr = "Amortissements et corrections de valeur des autres immobilisations corporelles"
+it = "Ammortamenti e rettifiche di valore altre immobilizzazioni materiali"
+en = "Accumulated depreciation and value adjustments on other movable tangible assets"
+
+[chart.160]
+de = "Immobile Sachanlagen"
+fr = "Immobilisations corporelles"
+it = "Immobilizzazioni materiali immobiliari"
+en = "Immovable tangible fixed assets"
+
+[chart.1600]
+de = "Immobilien"
+fr = "Immeubles"
+it = "Immobili"
+en = "Land and buildings"
+
+[chart.1609]
+de = "Abschreibungen und Wertberichtigungen Immobilien"
+fr = "Amortissements et corrections de valeur des immeubles"
+it = "Ammortamenti e rettifiche di valore immobili"
+en = "Accumulated depreciation and value adjustments on land and buildings"
+
+[chart.170]
+de = "Immaterielle Werte"
+fr = "Immobilisations incorporelles"
+it = "Immobilizzazioni immateriali"
+en = "Intangible assets"
+
+[chart.1700]
+de = "Patente, Know-how, Lizenzen, Rechte, Entwicklungen"
+fr = "Brevets, know-how, licences, droits, développements"
+it = "Patenti, Know-how, licenze, diritti e sviluppo"
+en = "Patents, know-how, licences, trademarks, rights, development costs"
+
+[chart.1709]
+de = "Abschreibungen und Wertberichtigungen Patente, Know-how, Lizenzen, Rechte, Entwicklungen"
+fr = "Amortissements et corrections de valeurs des brevets, know-how, licences, droit, développements"
+it = "Ammortamenti e rettifiche di valore patenti, Know-how, licenze, diritti e sviluppo"
+en = "Accumulated depreciation and value adjustments on patents, knowhow, licences, trademarks, development costs"
+
+[chart.1770]
+de = "Goodwill"
+fr = "Goodwill"
+it = "Goodwill"
+en = "Goodwill"
+
+[chart.1779]
+de = "Abschreibungen und Wertberichtigungen Goodwill"
+fr = "Amortissements et corrections de valeurs du goodwill"
+it = "Ammortamenti e rettifiche di valore Goodwill"
+en = "Accumulated depreciation and value adjustments on goodwill"
+
+[chart.180]
+de = "Nicht einbezahltes Grund-, Gesellschafter- oder Stiftungskapital"
+fr = "Capital social ou capital de la fondation non libéré"
+it = "Capitale sociale o capitale della fondazione non versato"
+en = "Non-paid up basic, shareholder or foundation capital"
+
+[chart.1850]
+de = "Nicht einbezahltes Aktien-, Stamm-, Anteilschein- oder Stiftungskapital"
+fr = "Capital-actions, capital social, parts sociales ou capital de la fondation non libéré"
+it = "Capitale azionario, capitale sociale, diritti di partecipazione o capitale della fondazione non versato"
+en = "Non-paid up basic, shareholder or foundation capital"
+
+[chart.2]
+de = "Passiven"
+fr = "Passifs"
+it = "Passivi"
+en = "Liabilities and equity"
+
+[chart.20]
+de = "Kurzfristiges Fremdkapital"
+fr = "Capitaux étrangers à court terme"
+it = "Capitale di terzi a breve termine"
+en = "Current liabilities"
+
+[chart.200]
+de = "Verbindlichkeiten aus Lieferungen und Leistungen"
+fr = "Dettes résultant de l'achat de biens et de prestations de services"
+it = "Debiti per forniture e prestazioni"
+en = "Trade creditors / Accounts payable"
+
+[chart.2000]
+de = "Verbindlichkeiten aus Lieferungen und Leistungen (Kreditoren)"
+fr = "Dettes résultant de l'achat de biens et de prestations de services (Créanciers)"
+it = "Debiti da forniture e prestazioni (Creditori)"
+en = "Trade creditors / Accounts payable"
+
+[chart.2030]
+de = "Anzahlungen von Dritten"
+fr = "Acomptes de tiers"
+it = "Acconti di terzi"
+en = "Prepayments received"
+
+[chart.210]
+de = "Kurzfristige verzinsliche Verbindlichkeiten"
+fr = "Dettes à court terme portant intérêt"
+it = "Debiti onerosi a breve termine"
+en = "Current interest-bearing liabilities"
+
+[chart.2100]
+de = "Bankverbindlichkeiten"
+fr = "Dettes bancaires"
+it = "Debiti bancari"
+en = "Bank borrowings and overdrafts"
+
+[chart.2120]
+de = "Verbindlichkeiten aus Finanzierungsleasing"
+fr = "Engagements de financement par leasing"
+it = "Impegni da leasing finanziari"
+en = "Liabilities from finance leasing transactions"
+
+[chart.2140]
+de = "Übrige verzinsliche Verbindlichkeiten"
+fr = "Autres dettes à court terme portant intérêt"
+it = "Altri debiti onerosi"
+en = "Other current interest-bearing liabilities"
+
+[chart.220]
+de = "Übrige kurzfristige Verbindlichkeiten"
+fr = "Autres dettes à court terme"
+it = "Altri debiti a breve termine"
+en = "Other current liabilities"
+
+[chart.2200]
+de = "Umsatzsteuer"
+fr = "TVA due"
+it = "IVA dovuta"
+en = "VAT owed"
+
+[chart.2201]
+de = "Abrechnungskonto MWST"
+fr = "Décompte TVA"
+it = "Rendiconto IVA"
+en = "VAT according to VAT report"
+
+[chart.2206]
+de = "Verrechnungssteuerschuld"
+fr = "Impôt anticipé dû"
+it = "Debito imposta preventiva"
+en = "Withholding tax owed"
+
+[chart.2208]
+de = "Direkte Steuern"
+fr = "Impôts directs"
+it = "Imposte dirette"
+en = "Direct taxes"
+
+[chart.2209]
+de = "Quellensteuer"
+fr = "Impôts à la source"
+it = "Imposte alla fonte"
+en = "Tax at source on wages and salaries owed / Withholding tax on …"
+
+[chart.2210]
+de = "Übrige kurzfristige Verbindlichkeiten (unverzinslich)"
+fr = "Autres dettes à court terme (ne portant pas intérêt)"
+it = "Altri debiti a breve termine (non onerosi)"
+en = "Other current liabilities (non-interest-bearing)"
+
+[chart.2269]
+de = "Beschlossene Ausschüttungen"
+fr = "Dividendes"
+it = "Dividendi deliberati"
+en = "Dividends payable"
+
+[chart.2270]
+de = "Sozialversicherungen und Vorsorgeeinrichtungen"
+fr = "Assurances sociales et institutions de prévoyance"
+it = "Assicurazioni sociali e istituti di previdenza"
+en = "Social security and pension funds owed"
+
+[chart.230]
+de = "Passive Rechnungsabgrenzungen und kurzfristige Rückstellungen"
+fr = "Passifs de régularisation et provisions à court terme"
+it = "Ratei e risconti passivi e accantonamenti a breve termine"
+en = "Deferred income and accrued expenses"
+
+[chart.2300]
+de = "Passive Rechnungsabgrenzungen"
+fr = "Passifs de régularisation"
+it = "Ratei e risconti passivi"
+en = "Deferred income and accrued expenses"
+
+[chart.2330]
+de = "Kurzfristige Rückstellungen"
+fr = "Provisions à court terme"
+it = "Accantonamenti a breve termine"
+en = "Short-term provisions"
+
+[chart.24]
+de = "Langfristiges Fremdkapital"
+fr = "Capitaux étrangers à long terme"
+it = "Capitale di terzi a lungo termine"
+en = "Non-current liabilities"
+
+[chart.240]
+de = "Langfristige verzinsliche Verbindlichkeiten"
+fr = "Dettes à long terme portant intérêt"
+it = "Debiti onerosi a lungo termine"
+en = "Long-term interest-bearing liabilities"
+
+[chart.2400]
+de = "Bankverbindlichkeiten"
+fr = "Dettes bancaires"
+it = "Debiti bancari"
+en = "Bank borrowings and overdrafts"
+
+[chart.2420]
+de = "Verbindlichkeiten aus Finanzierungsleasing"
+fr = "Engagements de financement par leasing"
+it = "Impegni da leasing finanziari"
+en = "Liabilities from finance leasing transactions"
+
+[chart.2430]
+de = "Obligationenanleihen"
+fr = "Emprunts obligataires"
+it = "Prestiti obbligazionari"
+en = "Debentures"
+
+[chart.2450]
+de = "Darlehen"
+fr = "Emprunts"
+it = "Prestiti"
+en = "Loans"
+
+[chart.2451]
+de = "Hypotheken"
+fr = "Hypothèques"
+it = "Mutui ipotecari"
+en = "Mortgages"
+
+[chart.250]
+de = "Übrige langfristige Verbindlichkeiten"
+fr = "Autres dettes à long terme"
+it = "Altri debiti a lungo termine"
+en = "Other long-term liabilities"
+
+[chart.2500]
+de = "Übrige langfristige Verbindlichkeiten (unverzinslich)"
+fr = "Autres dettes à long terme (ne portant pas intérêt)"
+it = "Altri debiti a lungo termine (non onerosi)"
+en = "Other long-term liabilities (non-interest bearing)"
+
+[chart.260]
+de = "Rückstellungen sowie vom Gesetz vorgesehene ähnliche Positionen"
+fr = "Provisions et postes analogues prévus par la loi"
+it = "Accantonamenti e poste analoghe previste dalla legge"
+en = "Provisions and similar items required by law"
+
+[chart.2600]
+de = "Rückstellungen"
+fr = "Provisions"
+it = "Accantonamenti"
+en = "Long-term provisions"
+
+[chart.28]
+de = "Eigenkapital (juristische Person)"
+fr = "Capitaux propres (personnes morales)"
+it = "Capitale proprio (persone giuridiche)"
+en = "Shareholder's equity"
+
+[chart.280]
+de = "Grund-, Gesellschafter- oder Stiftungskapital"
+fr = "Capital social ou capital de la fondation"
+it = "Capitale sociale o capitale della fondazione"
+en = "Basic, shareholder or foundation capital"
+
+[chart.2800]
+de = "Aktien-, Stamm-, Anteilschein- oder Stiftungskapital"
+fr = "Capital-actions, capital social, capital de la fondation"
+it = "Capitale azionario, capitale sociale, diritti di partecipazione o capitale della fondazione"
+en = "Basic, shareholder or foundation capital"
+
+[chart.290]
+de = "Reserven, Eigene Kapitalanteile und Bilanzgewinn oder Bilanzverlust"
+fr = "Réserves, propres parts du capital et bénéfice ou perte résultant du bilan"
+it = "Riserve, proprie quote del capitale e utile di bilancio o perdita di bilancio"
+en = "Reserves and retained earnings, own capital shares and disposable profit"
+
+[chart.2900]
+de = "Gesetzliche Kapitalreserve"
+fr = "Réserve légale issue du capital"
+it = "Riserva legale da capitale"
+en = "Statutory capital reserve"
+
+[chart.2950]
+de = "Gesetzliche Gewinnreserve"
+fr = "Réserve légale issue du bénéfice"
+it = "Riserva legale da utili"
+en = "Statutory retained earnings"
+
+[chart.2955]
+de = "Aufwertungsreserve"
+fr = "Réserves de réévaluation"
+it = "Riserve di rivalutazione"
+en = "Revaluation reserve"
+
+[chart.2960]
+de = "Freiwillige Gewinnreserven"
+fr = "Réserves facultatives issues du bénéfice"
+it = "Riserve facoltative da utili"
+en = "Voluntary retained earnings"
+
+[chart.2965]
+de = "Eigene Kapitalanteile (Minusposten)"
+fr = "Parts propres au capital (poste négatif)"
+it = "Proprie quote del capitale (posta negativa)"
+en = "Own capital shares as negative items"
+
+[chart.2970]
+de = "Gewinnvortrag oder Verlustvortrag"
+fr = "Bénéfice reporté ou perte reportée"
+it = "Utile di bilancio o perdita di bilancio"
+en = "Profit carried forward or loss carried forward as negative item"
+
+[chart.2979]
+de = "Jahresgewinn oder Jahresverlust"
+fr = "Bénéfice de l'exercice ou perte de l'exercice"
+it = "Utile annuale o perdita annuale"
+en = "Annual profit or loss as negative items"
+
+[chart.3]
+de = "Betrieblicher Ertrag aus Lieferungen und Leistungen"
+fr = "Produits d'exploitation des ventes de biens et de prestations de services"
+it = "Ricavi da forniture e prestazioni"
+en = "Net proceeds from sales of goods and services"
+
+[chart.3000]
+de = "Produktionserlöse"
+fr = "Produits des ventes de biens fabriqués"
+it = "Ricavi prodotti fabbricati"
+en = "Revenues from sales of products (manufacturing)"
+
+[chart.3200]
+de = "Handelserlöse"
+fr = "Produits bruts des ventes"
+it = "Ricavi merce di rivendita"
+en = "Revenues from sales of goods (trade)"
+
+[chart.3400]
+de = "Dienstleistungserlöse"
+fr = "Produits bruts des ventes de prestations de services"
+it = "Ricavi prestazioni di servizi"
+en = "Revenues from services"
+
+[chart.3600]
+de = "Übrige Erlöse aus Lieferungen und Leistungen"
+fr = "Autres produits des ventes de biens et de prestations de services"
+it = "Altri ricavi e prestazioni di servizi"
+en = "Other operating income"
+
+[chart.3700]
+de = "Eigenleistungen"
+fr = "Prestations de services propres"
+it = "Prestazioni interne"
+en = "Internal production of tangible fixed assets"
+
+[chart.3710]
+de = "Eigenverbrauch"
+fr = "Consommation propre"
+it = "Consumo proprio"
+en = "Internal consumption"
+
+[chart.3800]
+de = "Erlösminderungen"
+fr = "Réductions des produits"
+it = "Diminuzione di ricavi"
+en = "Reduction in revenues"
+
+[chart.3805]
+de = "Verluste Forderungen, Veränderung Wertberichtigungen"
+fr = "Pertes sur créances, variation des corrections de valeur"
+it = "Perdite su debitori, variazione rettifiche di valore"
+en = "Losses from bad debts, changes in value adjustments on trade receivables"
+
+[chart.3809]
+de = "MWST Saldosteuersatz"
+fr = "TVA - taux de dette fiscale nette"
+it = "IVA aliquota saldo"
+en = "VAT net tax rate"
+
+[chart.3860]
+de = "Veränderung Garantierückstellungen und Selbstbehalt"
+fr = "Variation des réserves pour garanties et franchises"
+it = "Variazione riserve per garanzie e franchigie"
+en = "Changes in warranty provision"
+
+[chart.3900]
+de = "Bestandesänderungen fertige Erzeugnisse"
+fr = "Variations des stocks de produits finis"
+it = "Variazione delle scorte di prodotti finiti"
+en = "Changes of inventories of finished goods"
+
+[chart.3901]
+de = "Bestandesänderungen unfertige Erzeugnisse"
+fr = "Variations des stocks de produits semi-finis"
+it = "Variazione delle scorte di prodotti in lavorazione"
+en = "Changes of inventories of unfinished goods"
+
+[chart.3940]
+de = "Bestandesänderungen nicht fakturierte Dienstleistungen"
+fr = "Variations des prestations de services non facturées"
+it = "Variazione prestazioni di servizi non fatturate"
+en = "Changes of inventories of non-invoiced services"
+
+[chart.4]
+de = "Aufwand für Material, Handelswaren, Dienstleistungen und Energie"
+fr = "Charges de matériel, de biens des prestations de services et d'énergie"
+it = "Costi per il materiale, la merce, i servizi e l'energia"
+en = "Cost of material, goods, services and energy costs"
+
+[chart.4000]
+de = "Materialaufwand Produktion"
+fr = "Charges de matériel de production"
+it = "Costi del materiale per la fabbricazione"
+en = "Cost of raw materials (manufacturing)"
+
+[chart.4200]
+de = "Handelswarenaufwand"
+fr = "Coûts d'acquisition des biens"
+it = "Costi delle merci di rivendita"
+en = "Cost of materials (trade)"
+
+[chart.4400]
+de = "Aufwand für bezogene Dienstleistungen"
+fr = "Coûts d'acquisition des prestations de services vendus"
+it = "Costi d'acquisto di prestazioni di servizi"
+en = "Cost of purchased services"
+
+[chart.4500]
+de = "Energieaufwand zur Leistungserstellung"
+fr = "Charges d'énergie liées à la fourniture de prestations"
+it = "Consumi energia per la produzione e le prestazioni"
+en = "Energy costs for the production"
+
+[chart.5]
+de = "Personalaufwand"
+fr = "Charges de personnel"
+it = "Costi per il personale"
+en = "Staff costs"
+
+[chart.5000]
+de = "Lohnaufwand"
+fr = "Charges salariales"
+it = "Salari"
+en = "Wages and salaries"
+
+[chart.5700]
+de = "Sozialversicherungsaufwand"
+fr = "Charges sociales"
+it = "Oneri sociali"
+en = "Social securities and pension funds expenses"
+
+[chart.5800]
+de = "Übriger Personalaufwand"
+fr = "Autres charges du personnel"
+it = "Altri costi del personale"
+en = "Other staff expense"
+
+[chart.5900]
+de = "Leistungen Dritter"
+fr = "Prestations de tiers"
+it = "Prestazioni di terzi"
+en = "Purchased services expense"
+
+[chart.6]
+de = "Übriger betrieblicher Aufwand, Abschreibungen und Wertberichtigungen sowie Finanzergebnis"
+fr = "Autres charges d'exploitation, amortissements et corrections de valeur et résultats financiers"
+it = "Altri costi d'esercizio, ammortamenti e rettifiche di valore e risultati finanziari"
+en = "Other operating expenses, depreciations and value adjustments, financial result"
+
+[chart.6000]
+de = "Raumaufwand"
+fr = "Charges de locaux"
+it = "Costi dei locali"
+en = "Rent and associated expenses"
+
+[chart.6100]
+de = "Unterhalt, Reparaturen, Ersatz mobile Sachanlagen"
+fr = "Entretien, réparation, remplacement d'immobilisations corporelles meubles"
+it = "Manutenzioni, riparazioni e sostituzione immobilizzazioni mobiliari"
+en = "Maintenance and repair expenses, replacement of movable tangible assets"
+
+[chart.6105]
+de = "Leasingaufwand mobile Sachanlagen"
+fr = "Charges de leasing des immobilisations corporelles meubles"
+it = "Costi leasing immobilizzazioni mobiliari"
+en = "Leasing expense for movable tangible assets"
+
+[chart.6200]
+de = "Fahrzeug- und Transportaufwand"
+fr = "Charges de véhicules et de transport"
+it = "Costi auto e di trasporto"
+en = "Vehicle and transportation expenses"
+
+[chart.6260]
+de = "Fahrzeugleasing und -mieten"
+fr = "Leasing de véhicules, locations de véhicules"
+it = "Leasing e noleggio auto"
+en = "Leasing expense and rental of vehicles"
+
+[chart.6300]
+de = "Sachversicherungen, Abgaben, Gebühren, Bewilligungen"
+fr = "Assurances choses, droits, taxes, autorisations"
+it = "Assicurazioni cose, contributi, tasse e autorizzazioni"
+en = "Insurance expense"
+
+[chart.6400]
+de = "Energie- und Entsorgungsaufwand"
+fr = "Charges d'énergie et évacuation des déchets"
+it = "Costi energia e smaltimento"
+en = "Energy and disposal expenses"
+
+[chart.6500]
+de = "Verwaltungsaufwand"
+fr = "Charges d'administration"
+it = "Costi amministrativi"
+en = "Administrative expense"
+
+[chart.6570]
+de = "Informatikaufwand inkl. Leasing"
+fr = "Charges informatiques, yc leasing"
+it = "Costi informatici incluso leasing"
+en = "IT and computing expenses, including leasing"
+
+[chart.6600]
+de = "Werbeaufwand"
+fr = "Publicité"
+it = "Costi pubblicitari"
+en = "Advertising expense"
+
+[chart.6700]
+de = "Sonstiger betrieblicher Aufwand"
+fr = "Autres charges d'exploitation"
+it = "Altri costi d'esercizio"
+en = "Other operational expense"
+
+[chart.6800]
+de = "Abschreibungen und Wertberichtigungen auf Positionen des Anlagevermögens"
+fr = "Amortissements et corrections de valeur sur les postes de l'actif immobilisé"
+it = "Ammortamenti e rettifiche di valore su poste dell'attivo fisso"
+en = "Depreciation and value adjustments on capital assets items"
+
+[chart.6900]
+de = "Finanzaufwand"
+fr = "Charges financières"
+it = "Costi finanziari"
+en = "Financial expense"
+
+[chart.6950]
+de = "Finanzertrag"
+fr = "Produits financiers"
+it = "Ricavi finanziari"
+en = "Financial income"
+
+[chart.7]
+de = "Betrieblicher Nebenerfolg"
+fr = "Résultat des activités annexes d'exploitation"
+it = "Risultato accessorio d'esercizio"
+en = "Profit and loss from non-core business"
+
+[chart.7000]
+de = "Ertrag Nebenbetrieb"
+fr = "Produits des activités annexes"
+it = "Ricavi attività accessorie"
+en = "Non-core business revenues"
+
+[chart.7010]
+de = "Aufwand Nebenbetrieb"
+fr = "Charges des activités annexes"
+it = "Costi attività accessorie"
+en = "Non-core business expenses"
+
+[chart.7500]
+de = "Ertrag betriebliche Liegenschaft"
+fr = "Produits des immeubles d'exploitation"
+it = "Ricavi immobili aziendali"
+en = "Revenues from operational real estate"
+
+[chart.7510]
+de = "Aufwand betriebliche Liegenschaft"
+fr = "Charges des immeubles d'exploitation"
+it = "Costi immobili aziendali"
+en = "Expenses from operational real estate"
+
+[chart.8]
+de = "Betriebsfremder, ausserordentlicher, einmaliger oder periodenfremder Aufwand und Ertrag"
+fr = "Charges et produits hors exploitation, extraordinaires, uniques ou hors période"
+it = "Risultato estraneo, straordinario, unico o relativo ad altri periodi contabili"
+en = "Non-operational, extraordinary, non-recurring or prior-period expenses and income"
+
+[chart.8000]
+de = "Betriebsfremder Aufwand"
+fr = "Charges hors exploitation"
+it = "Costi estranei"
+en = "Non-operational expense"
+
+[chart.8100]
+de = "Betriebsfremder Ertrag"
+fr = "Produits hors exploitation"
+it = "Ricavi estranei"
+en = "Non-operational income"
+
+[chart.8500]
+de = "Ausserordentlicher, einmaliger oder periodenfremder Aufwand"
+fr = "Charges extraordinaires, uniques ou hors période"
+it = "Costi straordinari, unici o relativi ad altri periodi contabili"
+en = "Extraordinary, non-recurring or prior-period expense"
+
+[chart.8510]
+de = "Ausserordentlicher, einmaliger oder periodenfremder Ertrag"
+fr = "Produits extraordinaires, uniques ou hors période"
+it = "Ricavi straordinari, unici o relativi ad altri periodi contabili"
+en = "Extraordinary, non-recurring or prior-period income"
+
+[chart.8900]
+de = "Direkte Steuern"
+fr = "Impôts directs"
+it = "Imposte dirette"
+en = "Direct taxes"
+
+[chart.9]
+de = "Abschluss"
+fr = "Clôture"
+it = "Chiusura"
+en = "Accounts"
+
+[chart.9200]
+de = "Jahresgewinn oder Jahresverlust"
+fr = "Bénéfice ou perte de l'exercice"
+it = "Utile annuale o perdita annuale"
+en = "Annual profit or annual loss"
+
+# Klasse 28 by legal form. [form.einzelfirma] is the print's Einzelunternehmen
+# block; its English is quints' own, the English edition prints none.
+# [form.ag] and [form.gmbh] name 2800 by the one alternative the form has of
+# the printed "Aktien-, Stamm-, Anteilschein- oder Stiftungskapital".
+
+[form.einzelfirma.28]
+de = "Eigenkapital (Einzelunternehmen)"
+fr = "Capitaux propres (raisons individuelles)"
+it = "Capitale proprio (ditte individuali)"
+en = "Equity (sole proprietorship)"
+
+[form.einzelfirma.2800]
+de = "Eigenkapital zu Beginn des Geschäftsjahres"
+fr = "Capital propre en début d'exercice"
+it = "Capitale proprio all'inizio dell'esercizio"
+en = "Equity at the beginning of the financial year"
+
+[form.einzelfirma.2820]
+de = "Kapitaleinlagen und Kapitalrückzüge"
+fr = "Apports de capital / prélèvements sur capital"
+it = "Apporti di capitale/prelevamenti di capitale"
+en = "Capital contributions and capital withdrawals"
+
+[form.einzelfirma.2850]
+de = "Privat"
+fr = "Compte privé"
+it = "Conto privato"
+en = "Private account"
+
+[form.einzelfirma.2891]
+de = "Jahresgewinn oder Jahresverlust"
+fr = "Bénéfice / perte de l'exercice"
+it = "Utile annuale o perdita annuale"
+en = "Annual profit or annual loss"
+
+[form.ag.2800]
+de = "Aktienkapital"
+fr = "Capital-actions"
+it = "Capitale azionario"
+en = "Share capital"
+
+[form.gmbh.2800]
+de = "Stammkapital"
+fr = "Capital social"
+it = "Capitale sociale"
+en = "Share capital"
+
+# Not in the Schulversion: accounts quints named before this file existed,
+# kept so that books carrying them keep their names. The names are quints'
+# own in every language.
+
+[extra.1540]
+de = "Werkzeuge und Geräte"
+fr = "Outillage et appareils"
+it = "Utensili e apparecchi"
+en = "Tools and equipment"
+
+[extra.1549]
+de = "Wertberichtigungen Werkzeuge und Geräte"
+fr = "Corrections de valeur de l'outillage et des appareils"
+it = "Rettifiche di valore utensili e apparecchi"
+en = "Valuation allowance, tools and equipment"
+
+[extra.6530]
+de = "Buchführungs- und Beratungsaufwand"
+fr = "Charges de comptabilité et de conseil"
+it = "Costi per contabilità e consulenza"
+en = "Accounting and consulting fees"
+
+[extra.6620]
+de = "Provisionen"
+fr = "Commissions"
+it = "Provvigioni"
+en = "Commissions"
+
+[extra.6640]
+de = "Reisespesen"
+fr = "Frais de déplacement"
+it = "Spese di viaggio"
+en = "Travel expenses"
+
+[extra.6940]
+de = "Bankspesen"
+fr = "Frais bancaires"
+it = "Spese bancarie"
+en = "Bank charges"
+
+# What the Bilanz row of an Einzelfirma's Klasse 28 is called: quints' own.
+[form_label.einzelfirma.share_capital]
+de = "Eigenkapital"
+fr = "Capital propre"
+it = "Capitale proprio"
+en = "Owner's equity"
+
+# The lines of the statements that no code of the chart names. These are the
+# print's own Bilanz and Erfolgsrechnung page (Gesamtkostenverfahren), with
+# the totals in sentence case.
+[label.revenue]
+de = "Nettoerlöse aus Lieferungen und Leistungen"
+fr = "Produits nets des ventes de biens et de prestations de services"
+it = "Importo netto dei ricavi da forniture e prestazioni"
+en = "Net proceeds from sales of goods and services"
+
+[label.inventory_changes]
+de = "Bestandesänderungen an unfertigen und fertigen Erzeugnissen sowie an nicht fakturierten Dienstleistungen"
+fr = "Variation des stocks de produits finis et semi-finis et variation des prestations de services non facturées"
+it = "Variazione delle scorte di prodotti finiti e in corso di lavorazione e delle prestazioni di servizi non fatturate"
+en = "Changes in inventories of unfinished and finished goods and in non-invoiced services"
+
+[label.materials_services]
+de = "Material- und Warenaufwand"
+fr = "Charges de matériel"
+it = "Costi per il materiale e le merci di rivendita"
+en = "Costs of materials, goods and services"
+
+[label.other_operating]
+de = "Übriger betrieblicher Aufwand"
+fr = "Autres charges d'exploitation"
+it = "Altri costi d'esercizio"
+en = "Other operational costs"
+
+[label.ebit]
+de = "Betriebliches Ergebnis vor Finanzerfolg und Steuern («EBIT»)"
+fr = "Résultat d'exploitation avant résultat financier et impôts («EBIT»)"
+it = "Risultato d'esercizio prima dei risultati finanziari e delle imposte («EBIT»)"
+en = "Earnings before interest and taxes (“EBIT”)"
+
+[label.ebt]
+de = "Betriebliches Ergebnis vor Steuern («EBT»)"
+fr = "Résultat d'exploitation avant impôts («EBT»)"
+it = "Risultato d'esercizio prima delle imposte («EBT»)"
+en = "Earnings before taxes (“EBT”)"
+
+[label.result_before_taxes]
+de = "Jahresgewinn oder Jahresverlust vor Steuern"
+fr = "Bénéfice ou perte de l'exercice avant impôts"
+it = "Utile annuale o perdita prima delle imposte"
+en = "Annual profit or annual loss before taxes"
+
+[label.total_assets]
+de = "Total Aktiven"
+fr = "Total des actifs"
+it = "Totale attivi"
+en = "Total assets"
+
+[label.total_liabilities_equity]
+de = "Total Passiven"
+fr = "Total des passifs"
+it = "Totale passivi"
+en = "Total liabilities and equity"
+
+# Everything below is quints' own wording: titles, headings, notes and the
+# rows that join two groups of the chart.
+[label.bilanz_title]
+de = "Bilanz"
+fr = "Bilan"
+it = "Bilancio"
+en = "Balance sheet"
+
+[label.erfolg_title]
+de = "Erfolgsrechnung"
+fr = "Compte de résultat"
+it = "Conto economico"
+en = "Income statement"
+
+[label.konten_title]
+de = "Kontoblätter"
+fr = "Fiches de compte"
+it = "Schede conto"
+en = "Account statements"
+
+[label.statements_title]
+de = "Bilanz und Erfolgsrechnung"
+fr = "Bilan et compte de résultat"
+it = "Bilancio e conto economico"
+en = "Balance sheet and income statement"
+
+[label.as_at]
+de = "per"
+fr = "au"
+it = "al"
+en = "as at"
+
+[label.law]
+de = "OR"
+fr = "CO"
+it = "CO"
+en = "CO"
+
+[label.assets]
+de = "AKTIVEN"
+fr = "ACTIFS"
+it = "ATTIVI"
+en = "ASSETS"
+
+[label.liabilities_equity]
+de = "PASSIVEN"
+fr = "PASSIFS"
+it = "PASSIVI"
+en = "LIABILITIES AND EQUITY"
+
+[label.equity]
+de = "Eigenkapital"
+fr = "Capitaux propres"
+it = "Capitale proprio"
+en = "Equity"
+
+# Groups 150 and 160 in one row: "Sachanlagen", Art. 959a Abs. 1 Ziff. 2 OR.
+[label.tangible_assets]
+de = "Sachanlagen"
+fr = "Immobilisations corporelles"
+it = "Immobilizzazioni materiali"
+en = "Tangible fixed assets"
+
+[label.reserves]
+de = "Reserven"
+fr = "Réserves"
+it = "Riserve"
+en = "Reserves"
+
+[label.retained_prior]
+de = "Gewinn-/Verlustvortrag"
+fr = "Bénéfice reporté / perte reportée"
+it = "Utile riportato / perdita riportata"
+en = "Profit/loss brought forward"
+
+[label.unrealized_fx]
+de = "davon nicht verbuchte Kursdifferenzen (unrealisiert)"
+fr = "dont différences de change non comptabilisées (non réalisées)"
+it = "di cui differenze di cambio non contabilizzate (non realizzate)"
+en = "of which unrealized currency translation (not booked)"
+
+[label.fx_note]
+de = "Fremdwährungsbestände zum Kurs per {at} bewertet: {parts}."
+fr = "Soldes en monnaies étrangères évalués au cours du {at} : {parts}."
+it = "Saldi in valuta estera valutati al cambio del {at}: {parts}."
+en = "Non-CHF balances valued at the {at} rate: {parts}."
+
+[label.problems]
+de = "Prüfung — Probleme in der Buchhaltung"
+fr = "Contrôle — problèmes dans la comptabilité"
+it = "Verifica — problemi nella contabilità"
+en = "Problems in the books"
+
+[label.problems_statements]
+de = "Prüfung — Probleme in der Buchhaltung, die Abschlüsse sind evtl. unvollständig"
+fr = "Contrôle — problèmes dans la comptabilité, les comptes sont peut-être incomplets"
+it = "Verifica — problemi nella contabilità, i conti sono forse incompleti"
+en = "Problems in the books — these statements may be incomplete"
+
+[label.date]
+de = "Datum"
+fr = "Date"
+it = "Data"
+en = "Date"
+
+[label.account]
+de = "Konto"
+fr = "Compte"
+it = "Conto"
+en = "Account"
+
+[label.item]
+de = "Position"
+fr = "Poste"
+it = "Voce"
+en = "Item"
+
+# The signature block of the statements PDF (Art. 958 Abs. 3 OR).
+[label.place_date]
+de = "Ort, Datum"
+fr = "Lieu, date"
+it = "Luogo, data"
+en = "Place, date"
+
+[label.chair]
+de = "Vorsitz des obersten Leitungsorgans"
+fr = "Présidence de l'organe supérieur de direction ou d'administration"
+it = "Presidenza dell'organo superiore di direzione o di amministrazione"
+en = "Chair of the management body"
+
+[label.accounting]
+de = "Verantwortlich für die Rechnungslegung"
+fr = "Responsable de l'établissement des comptes"
+it = "Responsabile dell'allestimento dei conti"
+en = "Responsible for financial reporting"
+
+[label.no_notes]
+de = "Der Anhang (Art. 959c OR) ist nicht Teil dieses Dokuments."
+fr = "L'annexe (art. 959c CO) ne fait pas partie de ce document."
+it = "L'allegato (art. 959c CO) non fa parte di questo documento."
+en = "The notes to the accounts (Art. 959c CO) are not part of this document."

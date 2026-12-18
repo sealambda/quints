@@ -200,10 +200,6 @@
     "file_name": "init.py",
     "functions": [
       {
-        "name": "_validate",
-        "complexity": 16
-      },
-      {
         "name": "init_git",
         "complexity": 22
       }

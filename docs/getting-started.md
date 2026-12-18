@@ -66,7 +66,7 @@ make here.
 | VAT-registered since | `--vat-registered-since` | The start date on the ESTV's registration confirmation, or `no` if you are not registered.[^threshold] |
 | VAT method | `--vat-method` | `saldo` only if the ESTV approved the Saldosteuersatz method for you; otherwise `effective`.[^sss] |
 | Saldosteuersatz | `--saldo-rate` | The rate on that approval, in per cent. Only with `saldo`. |
-| Report language | `--lang` | `en` or `de`. A preference; every command overrides it. |
+| Report language | `--lang` | `en`, `de`, `fr` or `it`. A preference; every command overrides it. |
 
 Not sure whether you must register, or which method fits? See
 [Register, switch method, deregister](guides/vat-registration.md).
@@ -210,7 +210,7 @@ cd ..
 
 ```beancount
 2026-01-01 open Expenses:CH:Einzelfirma:Marketing:Ads CHF
-  kmu: "6600"  ; Advertising
+  kmu: "6600"  ; Advertising expense
 ```
 
 `quints report konten --year 2026` shows the codes already in use.

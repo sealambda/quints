@@ -241,21 +241,34 @@ def root(
 
 def _lang_option() -> str:
     return typer.Option(
-        None, "--lang", "-l", help="Report language: en or de (default from quints.toml)."
+        None,
+        "--lang",
+        "-l",
+        help="Report language: en, de, fr or it (default from quints.toml).",
     )
+
+
+def _report_lang(lang: str | None) -> str:
+    """--lang, else `[report] language`: refused unless quints prints in it."""
+    lang = lang or config_mod.get().report_language
+    if lang not in config_mod.REPORT_LANGUAGES:
+        _fail(
+            f"report language {lang!r}: quints prints reports in "
+            f"{', '.join(config_mod.REPORT_LANGUAGES)}"
+        )
+    return lang
 
 
 def _emit(
     report: DataclassInstance, render: Callable[..., object], lang: str | None, as_json: bool
 ) -> None:
-    lang = lang or config_mod.get().report_language
     if as_json:
         import dataclasses
         import json
 
         typer.echo(json.dumps(dataclasses.asdict(report), indent=2, default=str))
     else:
-        render(report, lang=lang)
+        render(report, lang=_report_lang(lang))
 
 
 def _file_option() -> Path:
@@ -363,7 +376,9 @@ def init(
         "--legal-form",
         help="Legal form: gmbh, ag, or einzelfirma (sole proprietorship / freelancer).",
     ),
-    lang: str | None = typer.Option(None, "--lang", "-l", help="Report language: en or de."),
+    lang: str | None = typer.Option(
+        None, "--lang", "-l", help="Report language: en, de, fr or it."
+    ),
     vat_since: str | None = typer.Option(
         None,
         "--vat-registered-since",
@@ -2253,7 +2268,7 @@ def statements(
     balance_date = at or f"{year}-12-31"
     _parse_date(date_from)
     _parse_date(balance_date)
-    lang = lang or config_mod.get().report_language
+    lang = _report_lang(lang)
     bilanz_report, erfolg_report, prior = report_pdf.statements(
         file, date_from, balance_date, prior=from_ is None
     )
@@ -2296,7 +2311,7 @@ def bundle(
 
     date_from, date_to = _period(from_, to, year)
     _require_ledger(file)
-    langs = [x.strip() for x in (lang or config_mod.get().report_language).split(",")]
+    langs = [_report_lang(x.strip()) for x in (lang or config_mod.get().report_language).split(",")]
     manifest = bundle_mod.write(
         file, date_from, date_to, langs, out, calendar_year=year is not None
     )

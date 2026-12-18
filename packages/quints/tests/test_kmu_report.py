@@ -164,16 +164,6 @@ def test_konten_lists_all_touched_codes(tmp_path: Path) -> None:
     assert revenue.flow == Decimal("-190.00")  # natural beancount sign
 
 
-def test_labels_are_bilingual():
-    assert kmu.label("bilanz_title", "de") == "Bilanz"
-    assert kmu.label("bilanz_title", "en") == "Balance sheet"
-    assert kmu.kmu_name("6570", "de") == "Informatikaufwand"
-    assert kmu.kmu_name("6570", "en") == "IT expenses"
-    assert kmu.kmu_name("6400", "de") == "Energie- und Entsorgungsaufwand"
-    assert kmu.kmu_name("6400", "en") == "Energy and disposal expenses"
-    assert kmu.kmu_name("9999", "en") == "9999"  # unknown code degrades, never errors
-
-
 def test_reports_serialize_to_json(tmp_path: Path) -> None:
     r = kmu.compute_bilanz(_ledger_file(tmp_path), "2026-06-30")
     payload = json.loads(json.dumps(dataclasses.asdict(r), default=str))

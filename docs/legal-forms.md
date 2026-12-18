@@ -30,9 +30,9 @@ quints scaffolds the official variant:
 
     ```beancount
     2026-01-01 open Equity:CH:Einzelfirma:Capital CHF
-      kmu: "2800"  ; Owner's equity
+      kmu: "2800"  ; Equity at the beginning of the financial year
     2026-01-01 open Equity:CH:Einzelfirma:Contributions CHF
-      kmu: "2820"  ; Capital contributions and withdrawals
+      kmu: "2820"  ; Capital contributions and capital withdrawals
     2026-01-01 open Equity:CH:Einzelfirma:Private CHF
       kmu: "2850"  ; Private account
     ```
@@ -68,7 +68,7 @@ quints scaffolds the official variant:
 - `main.bean` passes the marker to the validation plugin:
   `plugin "quints.plugins.kmu" ":CH:Einzelfirma:"`.
 - The Bilanz labels the equity section per form (Eigenkapital /
-  Stammkapital / Aktienkapital), in English and German.
+  Stammkapital / Aktienkapital), in English, German, French and Italian.
 
 ## Changing form later
 

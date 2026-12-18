@@ -82,7 +82,8 @@ Treuhänder asks for them when a number looks off.
 quints report statements --year 2026 --lang de
 ```
 
-Bilanz and Erfolgsrechnung as one PDF, in German (`--lang de`) or English,
+Bilanz and Erfolgsrechnung as one PDF, in German (`--lang de`), French,
+Italian or English,
 with your identity from `invoicing/issuer.yaml`. `--out` picks the path. Both
 statements cover the same fiscal year: `--from` (default 1 January) to `--at`
 (default 31 December).
@@ -112,8 +113,9 @@ and PDF/UA-1, so it stays readable for the ten years you keep it
 ![The Bilanz page of the generated statements PDF, grouped by KMU
 code](../assets/statements.png){ width="480" }
 
-Every report command takes `--lang`. `bilanz`, `erfolg` and `konten` take
-`--json`.
+Every report command takes `--lang`: `en`, `de`, `fr` or `it`. `bilanz`,
+`erfolg` and `konten` take `--json`. Each KMU code, and each row of the
+statements, is printed with the name the official chart gives it.[^names]
 
 If the ledger doesn't load cleanly (a mistyped `include`, a syntax error, a
 failing `balance` assertion), every report still renders and lists the
@@ -173,6 +175,7 @@ comment. To run them on a schedule and on pull requests, see
 - **The tax return.** The statements are its input, not the return.
 
 [^kmu]: Schweizer Kontenrahmen KMU, [Schulkontenrahmen KMU (SwissAccounting)](https://www.kmu.admin.ch/dam/de/sd-web/Q2HAXEngBfiW/schulkontenrahmen-kmu.pdf): classes 7 (Betrieblicher Nebenerfolg: 7000/7010, 7500/7510) and 8 (8000, 8100, 8500, 8510, 8900), and the Gesamtkostenverfahren layout on its last page.
+[^names]: Schweizer Kontenrahmen KMU, offizielle Schulversion (Mattle, Helbling, Pfaff), © [SwissAccounting](https://www.swissaccounting.org/kontenrahmen), Zürich: the German, French, Italian and English editions of October 2024. quints carries the names of all four, with the source acknowledged as each edition asks: "Vervielfältigungen jeder Art und elektronische Verbreitung nur mit Quellenangabe gestattet." The titles, the notes under the figures and the signature block are quints' own wording.
 [^structure]: Minimum structure of the balance sheet and income statement: Art. 959a and 959b OR, [SR 220](https://www.fedlex.admin.ch/eli/cc/27/317_321_377/de#art_959_a). Art. 959b Abs. 2 lists the income statement's positions, "8. betriebsfremder Aufwand und betriebsfremder Ertrag; 9. ausserordentlicher, einmaliger oder periodenfremder Aufwand und Ertrag; 10. direkte Steuern" among them. The Aufwertungsreserve is shown "unter der gesetzlichen Gewinnreserve gesondert" (Art. 725c Abs. 1 OR). The account codes follow the Schweizer Kontenrahmen KMU, edition 2023 ([SwissAccounting](https://swissaccounting.org/kontenrahmen)).
 [^prior]: Art. 958d Abs. 2 OR: "In der Jahresrechnung sind neben den Zahlen für das Geschäftsjahr die entsprechenden Werte des Vorjahres anzugeben." [fedlex](https://www.fedlex.admin.ch/eli/cc/27/317_321_377/de#art_958_d).
 [^sign]: Art. 958 Abs. 3 OR: the Geschäftsbericht is signed "vom Vorsitzenden des obersten Leitungs- oder Verwaltungsorgans und der innerhalb des Unternehmens für die Rechnungslegung zuständigen Person". [fedlex](https://www.fedlex.admin.ch/eli/cc/27/317_321_377/de#art_958).

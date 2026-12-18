@@ -3,8 +3,9 @@
 Bilanz (balance sheet, OR Art. 959a) and Erfolgsrechnung (income statement,
 OR Art. 959b) are produced by aggregating ledger accounts on the ``kmu:``
 metadata of their ``open`` directives (enforced by ``quints.plugins.kmu``).
-The statutory structure and all labels are static tables in this module;
-language is purely a rendering concern (``lang="en"`` or ``"de"``).
+The statutory structure and its labels are static tables in this module, the
+account names are the official chart in ``kontenrahmen.toml``; language is
+purely a rendering concern.
 
 Valuation:
 
@@ -25,9 +26,11 @@ the dataclasses directly.
 
 from __future__ import annotations
 
+import tomllib
 from dataclasses import dataclass, field
 from datetime import date as Date
 from decimal import Decimal
+from importlib import resources
 from pathlib import Path
 
 from beancount.core import convert as bc_convert
@@ -41,135 +44,22 @@ from rich.table import Table
 from . import config, ledger, ui
 
 # ── static structure tables ──────────────────────────────────────────────────
-# KMU code → name, per language. Only codes in use (or expected) are listed;
-# an unknown code renders as the code itself, never an error. The 15xx block
-# (mobile Sachanlagen and their Wertberichtigungen) follows the official
-# Schulversion of the veb.ch Schweizer Kontenrahmen KMU: an x9 code is the
-# contra account of the asset code before it, which is how indirect
-# depreciation (`quints close depreciation`) stays inside one Bilanz row.
-KMU_NAMES: dict[str, dict[str, str]] = {
-    "1020": {"en": "Bank deposits", "de": "Bankguthaben"},
-    "1100": {"en": "Trade receivables", "de": "Forderungen aus Lieferungen und Leistungen"},
-    "1140": {"en": "Receivables from shareholders", "de": "Forderungen gegenüber Beteiligten"},
-    "1170": {"en": "Input VAT", "de": "Vorsteuer"},
-    "1190": {
-        "en": "Other short-term receivables",
-        "de": "Sonstige kurzfristige Forderungen",
-    },
-    "1480": {"en": "Participations", "de": "Beteiligungen"},
-    "1500": {"en": "Machinery and apparatus", "de": "Maschinen und Apparate"},
-    "1509": {
-        "en": "Valuation allowance, machinery and apparatus",
-        "de": "Wertberichtigungen Maschinen und Apparate",
-    },
-    "1510": {"en": "Furniture and equipment", "de": "Mobiliar und Einrichtungen"},
-    "1519": {
-        "en": "Valuation allowance, furniture and equipment",
-        "de": "Wertberichtigungen Mobiliar und Einrichtungen",
-    },
-    "1520": {
-        "en": "Office machines, IT, communications",
-        "de": "Büromaschinen, Informatik, Kommunikationstechnologie",
-    },
-    "1529": {
-        "en": "Valuation allowance, office machines and IT",
-        "de": "Wertberichtigungen Büromaschinen, Informatik, Kommunikationstechnologie",
-    },
-    "1530": {"en": "Vehicles", "de": "Fahrzeuge"},
-    "1539": {"en": "Valuation allowance, vehicles", "de": "Wertberichtigungen Fahrzeuge"},
-    "1540": {"en": "Tools and equipment", "de": "Werkzeuge und Geräte"},
-    "1549": {
-        "en": "Valuation allowance, tools and equipment",
-        "de": "Wertberichtigungen Werkzeuge und Geräte",
-    },
-    "1850": {
-        "en": "Unpaid share capital",
-        "de": "Nicht einbezahltes Aktien-, Stamm-, Anteilschein- oder Stiftungskapital",
-    },
-    "2000": {"en": "Trade payables", "de": "Verbindlichkeiten aus Lieferungen und Leistungen"},
-    "2030": {"en": "Advances received", "de": "Erhaltene Anzahlungen"},
-    "2200": {"en": "VAT due", "de": "Geschuldete Mehrwertsteuer"},
-    "2270": {"en": "Social security payable", "de": "Geschuldete Sozialversicherungsbeiträge"},
-    "2300": {"en": "Accrued expenses", "de": "Passive Rechnungsabgrenzung"},
-    "2500": {
-        "en": "Liabilities to shareholders",
-        "de": "Verbindlichkeiten gegenüber Gesellschaftern",
-    },
-    "2800": {"en": "Share capital", "de": "Stammkapital"},
-    "2820": {
-        "en": "Capital contributions and withdrawals",
-        "de": "Kapitaleinlagen und Kapitalrückzüge",
-    },
-    "2850": {"en": "Private account", "de": "Privat"},
-    "2891": {"en": "Profit or loss for the year", "de": "Jahresgewinn oder Jahresverlust"},
-    "2900": {"en": "Statutory capital reserve", "de": "Gesetzliche Kapitalreserve"},
-    "2950": {"en": "Statutory retained earnings", "de": "Gesetzliche Gewinnreserve"},
-    "2955": {"en": "Revaluation reserve", "de": "Aufwertungsreserve"},
-    "2960": {"en": "Voluntary retained earnings", "de": "Freiwillige Gewinnreserven"},
-    "2965": {"en": "Own shares (deducted)", "de": "Eigene Kapitalanteile (Minusposten)"},
-    "2970": {"en": "Retained earnings", "de": "Gewinnvortrag oder Verlustvortrag"},
-    "2979": {"en": "Profit or loss for the year", "de": "Jahresgewinn oder Jahresverlust"},
-    "3400": {"en": "Revenue from services", "de": "Dienstleistungserlöse"},
-    "3600": {
-        "en": "Other revenue from goods and services",
-        "de": "Übrige Erlöse aus Lieferungen und Leistungen",
-    },
-    "4400": {"en": "Purchased services", "de": "Aufwand für bezogene Dienstleistungen"},
-    "5000": {"en": "Wages and salaries", "de": "Lohnaufwand"},
-    "5700": {"en": "Social security expenses", "de": "Sozialversicherungsaufwand"},
-    "6000": {"en": "Premises expenses", "de": "Raumaufwand"},
-    "6100": {
-        "en": "Maintenance, repairs and replacement of movable fixed assets",
-        "de": "Unterhalt, Reparaturen, Ersatz mobile Sachanlagen",
-    },
-    "6200": {"en": "Vehicle and transport expenses", "de": "Fahrzeug- und Transportaufwand"},
-    "6300": {
-        "en": "Property insurance, duties, fees and permits",
-        "de": "Sachversicherungen, Abgaben, Gebühren, Bewilligungen",
-    },
-    "6400": {"en": "Energy and disposal expenses", "de": "Energie- und Entsorgungsaufwand"},
-    "6500": {"en": "Administrative expenses", "de": "Verwaltungsaufwand"},
-    "6530": {"en": "Accounting and consulting fees", "de": "Buchführungs- und Beratungsaufwand"},
-    "6570": {"en": "IT expenses", "de": "Informatikaufwand"},
-    "6600": {"en": "Advertising", "de": "Werbeaufwand"},
-    "6700": {"en": "Other operating expenses", "de": "Sonstiger betrieblicher Aufwand"},
-    "6620": {"en": "Commissions", "de": "Provisionen"},
-    "6640": {"en": "Travel expenses", "de": "Reisespesen"},
-    "6800": {"en": "Depreciation", "de": "Abschreibungen"},
-    "6900": {"en": "Financial expenses", "de": "Finanzaufwand"},
-    "6940": {"en": "Bank charges", "de": "Bankspesen"},
-    "6950": {"en": "Financial income", "de": "Finanzertrag"},
-    "7000": {"en": "Ancillary business income", "de": "Ertrag Nebenbetrieb"},
-    "7010": {"en": "Ancillary business expenses", "de": "Aufwand Nebenbetrieb"},
-    "7500": {"en": "Operating property income", "de": "Ertrag betriebliche Liegenschaft"},
-    "7510": {"en": "Operating property expenses", "de": "Aufwand betriebliche Liegenschaft"},
-    "8000": {"en": "Non-operating expenses", "de": "Betriebsfremder Aufwand"},
-    "8100": {"en": "Non-operating income", "de": "Betriebsfremder Ertrag"},
-    "8500": {
-        "en": "Extraordinary, non-recurring or prior-period expenses",
-        "de": "Ausserordentlicher, einmaliger oder periodenfremder Aufwand",
-    },
-    "8510": {
-        "en": "Extraordinary, non-recurring or prior-period income",
-        "de": "Ausserordentlicher, einmaliger oder periodenfremder Ertrag",
-    },
-    "8900": {"en": "Direct taxes", "de": "Direkte Steuern"},
-}
+# KMU code → name, per language: the Schulversion of the Schweizer Kontenrahmen
+# KMU in de/fr/it/en, kept in kontenrahmen.toml with its source and its terms.
+# A code outside it renders as the code itself, never an error. In the 15xx
+# block an x9 code is the contra account of the asset code before it, which is
+# how indirect depreciation (`quints close depreciation`) stays inside one
+# Bilanz row.
+_CHART = tomllib.loads(
+    resources.files("quints").joinpath("kontenrahmen.toml").read_text(encoding="utf-8")
+)
+KMU_NAMES: dict[str, dict[str, str]] = _CHART["extra"] | _CHART["chart"]
 
-# Klasse 28 is the one place the official KMU Kontenrahmen differs per legal
-# form (veb.ch prints three variants: juristische Personen, Einzelunternehmen,
-# Personengesellschaft). These overlays adapt the shared code 2800 and the
-# statutory equity row; every other code is form-independent. Keys are
-# config.LEGAL_FORMS keys; the base tables are the GmbH reading.
-KMU_NAMES_BY_FORM: dict[str, dict[str, dict[str, str]]] = {
-    "ag": {"2800": {"en": "Share capital", "de": "Aktienkapital"}},
-    "einzelfirma": {"2800": {"en": "Owner's equity", "de": "Eigenkapital"}},
-}
-
-LABELS_BY_FORM: dict[str, dict[str, dict[str, str]]] = {
-    "ag": {"share_capital": {"en": "Share capital", "de": "Aktienkapital"}},
-    "einzelfirma": {"share_capital": {"en": "Owner's equity", "de": "Eigenkapital"}},
-}
+# Klasse 28 is the one place the chart differs per legal form (the print has a
+# variant for juristische Personen, Einzelunternehmen and Personengesellschaft).
+# Keys are config.LEGAL_FORMS keys; a caller that names no form reads the
+# GmbH's.
+KMU_NAMES_BY_FORM: dict[str, dict[str, dict[str, str]]] = _CHART["form"]
 
 # Statutory rows: (row key, code range lo..hi inclusive). A KMU code belongs to
 # the first row whose range contains it. Section membership below.
@@ -289,121 +179,53 @@ CREDIT_ROWS = frozenset(
     }
 )
 
-LABELS: dict[str, dict[str, str]] = {
-    "bilanz_title": {"en": "Balance sheet", "de": "Bilanz"},
-    "erfolg_title": {"en": "Income statement", "de": "Erfolgsrechnung"},
-    "konten_title": {"en": "Account statements", "de": "Kontoblätter"},
-    "as_at": {"en": "as at", "de": "per"},
-    "assets": {"en": "ASSETS", "de": "AKTIVEN"},
-    "liabilities_equity": {"en": "LIABILITIES AND EQUITY", "de": "PASSIVEN"},
-    "current_assets": {"en": "Current assets", "de": "Umlaufvermögen"},
-    "noncurrent_assets": {"en": "Non-current assets", "de": "Anlagevermögen"},
-    "short_term_liabilities": {"en": "Short-term liabilities", "de": "Kurzfristiges Fremdkapital"},
-    "long_term_liabilities": {"en": "Long-term liabilities", "de": "Langfristiges Fremdkapital"},
-    "equity": {"en": "Equity", "de": "Eigenkapital"},
-    "cash": {"en": "Cash and cash equivalents", "de": "Flüssige Mittel"},
-    "trade_receivables": {
-        "en": "Trade receivables",
-        "de": "Forderungen aus Lieferungen und Leistungen",
-    },
-    "other_receivables": {
-        "en": "Other current receivables",
-        "de": "Übrige kurzfristige Forderungen",
-    },
-    "inventories": {"en": "Inventories", "de": "Vorräte"},
-    "prepaid_expenses": {"en": "Prepaid expenses", "de": "Aktive Rechnungsabgrenzung"},
-    "financial_assets": {"en": "Financial assets", "de": "Finanzanlagen"},
-    "participations": {"en": "Participations", "de": "Beteiligungen"},
-    "unpaid_capital": {
-        "en": "Unpaid share capital",
-        "de": "Nicht einbezahltes Grund-, Gesellschafter- oder Stiftungskapital",
-    },
-    "tangible_assets": {"en": "Tangible fixed assets", "de": "Sachanlagen"},
-    "intangible_assets": {"en": "Intangible assets", "de": "Immaterielle Werte"},
-    "trade_payables": {
-        "en": "Trade payables",
-        "de": "Verbindlichkeiten aus Lieferungen und Leistungen",
-    },
-    "short_term_debt": {
-        "en": "Short-term interest-bearing debt",
-        "de": "Kurzfristige verzinsliche Verbindlichkeiten",
-    },
-    "other_short_term": {
-        "en": "Other short-term liabilities",
-        "de": "Übrige kurzfristige Verbindlichkeiten",
-    },
-    "accrued_liabilities": {"en": "Accrued liabilities", "de": "Passive Rechnungsabgrenzung"},
-    "long_term_debt": {
-        "en": "Long-term interest-bearing debt",
-        "de": "Langfristige verzinsliche Verbindlichkeiten",
-    },
-    "other_long_term": {
-        "en": "Other long-term liabilities",
-        "de": "Übrige langfristige Verbindlichkeiten",
-    },
-    "provisions": {"en": "Provisions", "de": "Rückstellungen"},
-    "share_capital": {"en": "Share capital", "de": "Stammkapital"},
-    "reserves": {"en": "Reserves", "de": "Reserven"},
-    "capital_reserve": {"en": "Statutory capital reserve", "de": "Gesetzliche Kapitalreserve"},
-    "retained_reserve": {
-        "en": "Statutory retained earnings reserve",
-        "de": "Gesetzliche Gewinnreserve",
-    },
-    "revaluation_reserve": {"en": "Revaluation reserve", "de": "Aufwertungsreserve"},
-    "voluntary_reserves": {"en": "Voluntary retained earnings", "de": "Freiwillige Gewinnreserven"},
-    "own_shares": {"en": "Own shares", "de": "Eigene Kapitalanteile"},
-    "retained_earnings": {"en": "Retained earnings", "de": "Gewinnvortrag"},
-    "retained_prior": {"en": "Profit/loss brought forward", "de": "Gewinn-/Verlustvortrag"},
-    "result": {"en": "Profit/loss for the year", "de": "Jahresgewinn/-verlust"},
-    "total_assets": {"en": "Total assets", "de": "Total Aktiven"},
-    "total_liabilities_equity": {"en": "Total liabilities and equity", "de": "Total Passiven"},
-    "revenue": {
-        "en": "Net revenue from services",
-        "de": "Nettoerlöse aus Lieferungen und Leistungen",
-    },
-    "materials_services": {
-        "en": "Cost of materials and purchased services",
-        "de": "Material- und Dienstleistungsaufwand",
-    },
-    "personnel": {"en": "Personnel expenses", "de": "Personalaufwand"},
-    "other_operating": {"en": "Other operating expenses", "de": "Übriger betrieblicher Aufwand"},
-    "depreciation": {
-        "en": "Depreciation and value adjustments",
-        "de": "Abschreibungen und Wertberichtigungen",
-    },
-    "inventory_changes": {
-        "en": "Changes in inventories and unbilled services",
-        "de": "Bestandesänderungen an unfertigen und fertigen Erzeugnissen sowie an "
-        "nicht fakturierten Dienstleistungen",
-    },
-    "ebit": {"en": "Operating result (EBIT)", "de": "Betriebsergebnis (EBIT)"},
-    "ebt": {
-        "en": "Operating result before taxes (EBT)",
-        "de": "Betriebliches Ergebnis vor Steuern (EBT)",
-    },
-    "ancillary": {"en": "Ancillary operating result", "de": "Betrieblicher Nebenerfolg"},
-    "non_operating_expenses": {"en": "Non-operating expenses", "de": "Betriebsfremder Aufwand"},
-    "non_operating_income": {"en": "Non-operating income", "de": "Betriebsfremder Ertrag"},
-    "extraordinary_expenses": {
-        "en": "Extraordinary, non-recurring or prior-period expenses",
-        "de": "Ausserordentlicher, einmaliger oder periodenfremder Aufwand",
-    },
-    "extraordinary_income": {
-        "en": "Extraordinary, non-recurring or prior-period income",
-        "de": "Ausserordentlicher, einmaliger oder periodenfremder Ertrag",
-    },
-    "result_before_taxes": {
-        "en": "Profit/loss before taxes",
-        "de": "Jahresgewinn/-verlust vor Steuern",
-    },
-    "direct_taxes": {"en": "Direct taxes", "de": "Direkte Steuern"},
-    "financial_expenses": {"en": "Financial expenses", "de": "Finanzaufwand"},
-    "financial_income": {"en": "Financial income", "de": "Finanzertrag"},
-    "unrealized_fx": {
-        "en": "of which unrealized currency translation (not booked)",
-        "de": "davon nicht verbuchte Kursdifferenzen (unrealisiert)",
-    },
-    "period": {"en": "Period", "de": "Periode"},
+# The statement lines no code of the chart names, and the Einzelfirma's name
+# for its Klasse-28 row: see kontenrahmen.toml for which are the print's.
+LABELS: dict[str, dict[str, str]] = _CHART["label"]
+LABELS_BY_FORM: dict[str, dict[str, dict[str, str]]] = _CHART["form_label"]
+
+# Row or section → the class, group or account of the chart that names it, so
+# a statement position reads as the chart prints it in every language. 2800
+# is the share capital under the name the legal form gives it.
+ROW_CODES: dict[str, str] = {
+    "current_assets": "10",
+    "noncurrent_assets": "14",
+    "short_term_liabilities": "20",
+    "long_term_liabilities": "24",
+    "cash": "100",
+    "trade_receivables": "110",
+    "other_receivables": "114",
+    "inventories": "120",
+    "prepaid_expenses": "130",
+    "financial_assets": "140",
+    "participations": "148",
+    "intangible_assets": "170",
+    "unpaid_capital": "180",
+    "trade_payables": "200",
+    "short_term_debt": "210",
+    "other_short_term": "220",
+    "accrued_liabilities": "230",
+    "long_term_debt": "240",
+    "other_long_term": "250",
+    "provisions": "260",
+    "share_capital": "2800",
+    "capital_reserve": "2900",
+    "retained_reserve": "2950",
+    "revaluation_reserve": "2955",
+    "voluntary_reserves": "2960",
+    "own_shares": "2965",
+    "retained_earnings": "2970",
+    "personnel": "5",
+    "depreciation": "6800",
+    "financial_expenses": "6900",
+    "financial_income": "6950",
+    "ancillary": "7",
+    "non_operating_expenses": "8000",
+    "non_operating_income": "8100",
+    "extraordinary_expenses": "8500",
+    "extraordinary_income": "8510",
+    "direct_taxes": "8900",
+    "result": "9200",
 }
 
 
@@ -411,11 +233,11 @@ def label(key: str, lang: str, form: str | None = None) -> str:
     entry = LABELS_BY_FORM.get(form or "", {}).get(key) or LABELS.get(key)
     if entry:
         return entry.get(lang) or entry["en"]
-    return key
+    return kmu_name(ROW_CODES[key], lang, form) if key in ROW_CODES else key
 
 
 def kmu_name(code: str, lang: str, form: str | None = None) -> str:
-    entry = KMU_NAMES_BY_FORM.get(form or "", {}).get(code) or KMU_NAMES.get(code)
+    entry = KMU_NAMES_BY_FORM.get(form or "gmbh", {}).get(code) or KMU_NAMES.get(code)
     if entry:
         return entry.get(lang) or entry["en"]
     return code
@@ -511,6 +333,7 @@ class KontenReport:
     date_to: str
     konten: list[Konto]
     violations: list[ledger.Violation] = field(default_factory=list)
+    legal_form: str = "gmbh"  # picks the Klasse-28 name variant when rendering
 
 
 # ── compute ──────────────────────────────────────────────────────────────────
@@ -992,19 +815,17 @@ def compute_konten(
                 )
             )
             konto.flow += chf
-    return KontenReport(date_from, date_to, [konten[c] for c in sorted(konten)], problems)
+    return KontenReport(
+        date_from, date_to, [konten[c] for c in sorted(konten)], problems, cfg.legal_form
+    )
 
 
 # ── render ───────────────────────────────────────────────────────────────────
 
 
-_PROBLEMS_TITLE = {"en": "Problems in the books", "de": "Prüfung — Probleme in der Buchhaltung"}
-
-
 def _render_violations(console: Console, violations: list[ledger.Violation], lang: str) -> None:
     if violations:
-        title = _PROBLEMS_TITLE.get(lang, _PROBLEMS_TITLE["en"])
-        console.print(ui.violations_table(violations, title, lang))
+        console.print(ui.violations_table(violations, label("problems", lang), lang))
         console.print()
 
 
@@ -1046,7 +867,7 @@ def render_bilanz(
     console.print()
     console.rule(f"[bold]{label('bilanz_title', lang)}[/]   {label('as_at', lang)} {report.at}")
     console.print(
-        f"{(cfg or config.get()).entity_name} · OR Art. 959a · "
+        f"{(cfg or config.get()).entity_name} · Art. 959a {label('law', lang)} · "
         f"{(cfg or config.get()).operating_currency}",
         style="muted",
         justify="center",
@@ -1104,11 +925,7 @@ def _bilanz_notes(report: BilanzReport, lang: str, console: Console) -> None:
     """How the foreign balances were valued, and what of the result is unrealized FX."""
     if report.converted:
         parts = ", ".join(f"{ui.money(v)} {c}" for c, v in sorted(report.converted.items()))
-        note = {
-            "en": f"Non-CHF balances valued at the {report.at} rate: {parts}.",
-            "de": f"Fremdwährungsbestände zum Kurs per {report.at} bewertet: {parts}.",
-        }
-        console.print(note.get(lang, note["en"]), style="muted")
+        console.print(label("fx_note", lang).format(at=report.at, parts=parts), style="muted")
     if report.unrealized_fx:
         console.print(
             f"{label('unrealized_fx', lang)}: {ui.money(report.unrealized_fx)}", style="muted"
@@ -1125,7 +942,7 @@ def render_erfolg(
     console.print()
     console.rule(f"[bold]{label('erfolg_title', lang)}[/]   {report.date_from} – {report.date_to}")
     console.print(
-        f"{(cfg or config.get()).entity_name} · OR Art. 959b · "
+        f"{(cfg or config.get()).entity_name} · Art. 959b {label('law', lang)} · "
         f"{(cfg or config.get()).operating_currency}",
         style="muted",
         justify="center",
@@ -1193,14 +1010,14 @@ def render_konten(report: KontenReport, lang: str = "en", console: Console | Non
         console.print()
         t = Table(
             box=box.SIMPLE,
-            title=f"{konto.code} — {kmu_name(konto.code, lang)}",
+            title=f"{konto.code} — {kmu_name(konto.code, lang, report.legal_form)}",
             title_justify="left",
             title_style="bold",
         )
-        t.add_column("Datum" if lang == "de" else "Date", style="muted", no_wrap=True)
+        t.add_column(label("date", lang), style="muted", no_wrap=True)
         t.add_column("Payee")
         t.add_column("Narration", max_width=40)
-        t.add_column("Konto" if lang == "de" else "Account", style="muted")
+        t.add_column(label("account", lang), style="muted")
         t.add_column("Original", justify="right", no_wrap=True)
         t.add_column("CHF", justify="right", no_wrap=True)
         for line in konto.lines:

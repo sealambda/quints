@@ -36,9 +36,9 @@ has them.
 
 ```beancount
 2026-01-01 open Liabilities:CH:GmbH:Advances:Domestic
-  kmu: "2030"  ; Advances received
+  kmu: "2030"  ; Prepayments received
 2026-01-01 open Liabilities:CH:GmbH:Advances:Export
-  kmu: "2030"  ; Advances received
+  kmu: "2030"  ; Prepayments received
 ```
 
 ## 1. Render the pro forma

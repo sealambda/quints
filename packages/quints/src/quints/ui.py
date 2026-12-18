@@ -61,6 +61,15 @@ class ViolationLike(Protocol):
     def line(self) -> int | None: ...
 
 
+# Column heads of the problems table: where, date, problem, expected, posted.
+_VIOLATION_HEADS = {
+    "en": ("Location", "Date", "Problem", "Expected", "Posted"),
+    "de": ("Ort", "Datum", "Problem", "Erwartet", "Gebucht"),
+    "fr": ("Fichier", "Date", "Problème", "Attendu", "Saisi"),
+    "it": ("File", "Data", "Problema", "Atteso", "Registrato"),
+}
+
+
 def violations_table(violations: Sequence[ViolationLike], title: str, lang: str = "en") -> Table:
     """The problems a report found in the books, under its figures.
 
@@ -68,19 +77,19 @@ def violations_table(violations: Sequence[ViolationLike], title: str, lang: str 
     amount — a loader error has none — and the location column when some
     violation has a place in a file.
     """
-    de = lang == "de"
+    where, date, problem, expected, posted = _VIOLATION_HEADS.get(lang, _VIOLATION_HEADS["en"])
     t = Table(box=box.SIMPLE, title=title, title_justify="left", title_style="warn")
     located = any(v.file for v in violations)
     if located:
-        t.add_column("Ort" if de else "Location", style="muted", overflow="fold")
-    t.add_column("Datum" if de else "Date", style="muted", no_wrap=True)
+        t.add_column(where, style="muted", overflow="fold")
+    t.add_column(date, style="muted", no_wrap=True)
     t.add_column("Payee")
     t.add_column("Narration")
-    t.add_column("Problem")
+    t.add_column(problem)
     amounts = any(v.expected or v.posted for v in violations)
     if amounts:
-        t.add_column("Erwartet" if de else "Expected", justify="right", no_wrap=True)
-        t.add_column("Gebucht" if de else "Posted", justify="right", no_wrap=True)
+        t.add_column(expected, justify="right", no_wrap=True)
+        t.add_column(posted, justify="right", no_wrap=True)
     for v in violations:
         cells = [v.date, v.payee, v.narration, f"[warn]{v.message}[/]"]
         if located:
