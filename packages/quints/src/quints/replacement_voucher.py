@@ -148,7 +148,7 @@ def find(ledger_path: Path, where: str, cfg: config.Config) -> Voucher:
         )
     if TAG in (txn.tags or ()):
         raise ValueError(f"{where} already has a replacement voucher: it is tagged #{TAG}")
-    if any(p.account == cfg.input_vat for p in txn.postings):
+    if any(cfg.is_input_vat(p.account) for p in txn.postings):
         raise ValueError(
             f"{where} posts to {cfg.input_vat}: Swiss VAT law does not allow reclaiming "
             "input VAT on a replacement voucher (Art. 26 MWSTG / LTVA / LIVA) — it is not "

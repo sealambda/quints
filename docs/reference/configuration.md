@@ -66,7 +66,7 @@ Account names mirror `accounts.bean`: change them in both files together.
 ```toml
 [accounts]
 entity_marker = ":CH:Einzelfirma:"  # scopes KMU statements and the plugin
-input_vat = "Assets:CH:Einzelfirma:Tax:InputVAT"
+input_vat = "Assets:CH:Einzelfirma:Tax:InputVAT"  # and every sub-account of it
 output_vat = "Liabilities:CH:Einzelfirma:Tax:OutputVAT"
 bezugsteuer = "Liabilities:CH:Einzelfirma:Tax:Bezugsteuer"
 payable_vat = "Liabilities:CH:Einzelfirma:Tax:PayableVAT"

@@ -60,7 +60,9 @@ service bought from abroad still owes Bezugsteuer, as a cost:
 **Effective method:**
 
 - **Swiss VAT on the invoice** (a CHE number and a VAT line): expense leg
-  = net, VAT to `input_vat`.
+  = net, VAT to `input_vat`. When `accounts.bean` opens a sub-account of it
+  with `kmu: "1170"`, the VAT of a purchase on Kontenklasse 4 (an expense
+  account coded 4xxx) goes there instead.
   - In CHF: post the invoice's VAT figure.
   - In a foreign currency, and the invoice states the VAT in CHF: book that
     CHF figure, annotated `@@ <vat> <CCY>`. Don't recompute it.

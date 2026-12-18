@@ -340,6 +340,11 @@ class Config:
         """Whether the entity is VAT-registered on ``day``."""
         return self.phase_at(day) is not None
 
+    def is_input_vat(self, account: str) -> bool:
+        """`input_vat` or a sub-account of it: the chart keeps input tax on two
+        accounts, 1170 for Kontenklasse 4 and 1171 for the rest."""
+        return account == self.input_vat or account.startswith(self.input_vat + ":")
+
     @property
     def advances(self) -> tuple[str, str]:
         """The customer-advance accounts: held at the CHF received, turnover to `mwst`."""

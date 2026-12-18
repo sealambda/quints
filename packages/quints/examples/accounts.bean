@@ -9,8 +9,10 @@
   kmu: "1100"  ; Trade receivables / Accounts receivable
 2026-01-01 open Assets:CH:GmbH:Receivable:Disbursements
   kmu: "1190"  ; Other current receivables
-2026-01-01 open Assets:CH:GmbH:Tax:InputVAT CHF
+2026-01-01 open Assets:CH:GmbH:Tax:InputVAT:Material CHF
   kmu: "1170"  ; Input Tax VAT on cost of materials, goods, services, energy
+2026-01-01 open Assets:CH:GmbH:Tax:InputVAT CHF
+  kmu: "1171"  ; Input Tax VAT on investments and other operating costs
 2026-01-01 open Liabilities:CH:GmbH:Payable:Trade
   kmu: "2000"  ; Trade creditors / Accounts payable
 2026-01-01 open Liabilities:CH:GmbH:Advances:Domestic
@@ -33,7 +35,7 @@
 2026-01-01 open Liabilities:CH:GmbH:Tax:Bezugsteuer CHF
   kmu: "2200"  ; VAT owed
 2026-01-01 open Liabilities:CH:GmbH:Tax:PayableVAT CHF
-  kmu: "2200"  ; VAT owed
+  kmu: "2201"  ; VAT according to VAT report
 2026-01-01 open Equity:CH:GmbH:Capital:Share CHF
   kmu: "2800"  ; Share capital
 2026-01-01 open Income:CH:GmbH:Consulting:External:Domestic

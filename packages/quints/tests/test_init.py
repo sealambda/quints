@@ -176,6 +176,16 @@ def test_einzelfirma_gets_the_official_klasse_28_variant():
     assert 'entity_marker = ":CH:Einzelfirma:"' in toml
 
 
+def test_the_vat_accounts_carry_the_codes_the_chart_gives_them():
+    # 1170 and 1171 split the input tax as Ziffer 400 and 405 do; 2201 is the
+    # Abrechnungskonto the settlement moves the period's VAT to.
+    chart = _files(init.Answers())["accounts.bean"]
+    assert 'open Assets:CH:GmbH:Tax:InputVAT:Material CHF\n  kmu: "1170"' in chart
+    assert 'open Assets:CH:GmbH:Tax:InputVAT CHF\n  kmu: "1171"' in chart
+    assert 'open Liabilities:CH:GmbH:Tax:OutputVAT CHF\n  kmu: "2200"' in chart
+    assert 'open Liabilities:CH:GmbH:Tax:PayableVAT CHF\n  kmu: "2201"' in chart
+
+
 def test_ag_marker_and_labels():
     files = _files(init.Answers(legal_form="ag", entity_name="Example AG"))
     assert ":CH:AG:" in files["accounts.bean"]

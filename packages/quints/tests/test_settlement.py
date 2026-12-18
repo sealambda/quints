@@ -214,6 +214,48 @@ def test_settlement_flushes_the_accounts_the_report_measured(tmp_path: Path) -> 
     assert not errors, errors
 
 
+def test_settlement_empties_both_input_vat_accounts(tmp_path: Path) -> None:
+    # The chart keeps input tax on 1170 and 1171. Each account is emptied by
+    # what it holds, and each is asserted empty.
+    books = (
+        _REAL_QUARTER.replace('InputVAT CHF\n  kmu: "1170"', 'InputVAT CHF\n  kmu: "1171"').replace(
+            "Tax:InputVAT        ", "Tax:InputVAT:Material   "
+        )
+        + """
+2026-01-01 open Assets:CH:GmbH:Tax:InputVAT:Material CHF
+  kmu: "1170"
+2026-01-01 open Expenses:CH:GmbH:IT:Hosting CHF
+  kmu: "6570"
+
+2026-08-20 * "Hoster" "Hosting"
+  Expenses:CH:GmbH:IT:Hosting                     100.00 CHF
+  Assets:CH:GmbH:Tax:InputVAT                       8.10 CHF
+  Assets:CH:GmbH:Current:UBS:CHF                 -108.10 CHF
+"""
+    )
+    led = tmp_path / "m.bean"
+    led.write_text(books)
+    report = mwst.compute(led, "2026-07-01", "2026-09-30")
+    assert (report.z400, report.z405, report.violations) == (Decimal("16.20"), Decimal("8.10"), [])
+
+    s = settlement.build_settlement(led, report, "2026-Q3")
+    assert s.input_vat == Decimal("24.30")
+    assert s.input_vat_sub == {"Assets:CH:GmbH:Tax:InputVAT:Material": Decimal("16.20")}
+    text = settlement.settlement_text(s)
+    assert f"{'Assets:CH:GmbH:Tax:InputVAT':<38}{-8.10:>10.2f} CHF" in text
+    assert f"{'Assets:CH:GmbH:Tax:InputVAT:Material':<38}{-16.20:>10.2f} CHF" in text
+
+    led.write_text(books + "\n" + text + "\n")
+    assert not ledger.load_entries(led)[1]
+    # Taken off the wrong account, the two would still sum to zero: the
+    # sub-account's own assertion is what fails.
+    material = f"{'Assets:CH:GmbH:Tax:InputVAT:Material':<38}{-16.20:>10.2f} CHF"
+    wrong = text.replace(material, f"{'Assets:CH:GmbH:Tax:InputVAT':<38}{-16.20:>10.2f} CHF")
+    led.write_text(books + "\n" + wrong + "\n")
+    [error] = ledger.load_entries(led)[1]
+    assert "InputVAT:Material" in error.message
+
+
 def test_settlement_clears_rounding_to_the_declared_tax(tmp_path: Path) -> None:
     # The return's tax is turnover x rate (eCH-0217 Kap. 6.2.1): 7.35 x 8.1 % is
     # 0.60, while seven invoices of 1.05 charged 0.09 each. The 0.03 between the

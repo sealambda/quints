@@ -53,7 +53,8 @@ def validate_replacement_vouchers(
     for entry in entries:
         if not isinstance(entry, data.Transaction) or TAG not in (entry.tags or ()):
             continue
-        if any(p.account == input_vat for p in entry.postings):
+        # A sub-account is input VAT too: the chart's 1170 beside 1171.
+        if any((p.account + ":").startswith(input_vat + ":") for p in entry.postings):
             errors.append(
                 VoucherInputVatError(
                     entry.meta,
