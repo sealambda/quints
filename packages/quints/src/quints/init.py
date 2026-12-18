@@ -338,7 +338,10 @@ def _backbone(answers: Answers) -> list[_Account]:
         _Account(_sub(_PRIMARY_BANK, c), "1020", ("CHF",)),
         _Account(cfg.receivable, "1100"),
         _Account(cfg.disbursements, "1190"),
-        _Account(cfg.input_vat, "1170", (oc,)),
+        # The chart's two input-tax accounts: quints warns when a purchase's
+        # VAT is on the wrong one (vat-input-account).
+        _Account(f"{cfg.input_vat}:Material", "1170", (oc,)),
+        _Account(cfg.input_vat, "1171", (oc,)),
         _Account(cfg.payable, "2000"),
         _Account(cfg.advances_domestic, "2030"),
         _Account(cfg.advances_export, "2030"),
@@ -351,7 +354,7 @@ def _backbone(answers: Answers) -> list[_Account]:
         ),
         _Account(cfg.output_vat, "2200", (oc,)),
         _Account(cfg.bezugsteuer, "2200", (oc,)),
-        _Account(cfg.payable_vat, "2200", (oc,)),
+        _Account(cfg.payable_vat, "2201", (oc,)),  # Abrechnungskonto MWST
         *_equity(answers),
         _Account(cfg.income_domestic, "3400"),
         _Account(cfg.income_export, "3400"),

@@ -74,6 +74,18 @@ def test_input_vat_posting_is_an_error():
     assert "Art. 26 MWSTG / LTVA / LIVA" in error.message
 
 
+def test_input_vat_on_a_sub_account_is_the_same_error():
+    # The chart's 1170 beside 1171: a sub-account of InputVAT is input VAT.
+    body = '2026-01-01 open Assets:CH:GmbH:Tax:InputVAT:Material CHF\n  kmu: "1170"\n'
+    body += _voucher().replace(
+        "12.50 CHF\n  Assets:CH:GmbH:Current",
+        "11.56 CHF\n  Assets:CH:GmbH:Tax:InputVAT:Material  0.94 CHF\n  Assets:CH:GmbH:Current",
+        1,
+    )
+    [error] = _load(body)[1]
+    assert type(error).__name__ == "VoucherInputVatError"
+
+
 @pytest.mark.parametrize(
     ("meta", "missing"),
     [

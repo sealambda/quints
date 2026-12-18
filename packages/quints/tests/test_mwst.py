@@ -262,6 +262,66 @@ def test_input_vat_split_400_vs_405(tmp_path: Path) -> None:
     assert r.z500 == Decimal("79.78")  # 184.51 − 104.73
 
 
+# The chart's two input-tax accounts: 1170 for Kontenklasse 4, 1171 for the
+# rest. The books open the second one on 1 July; the June purchase is from
+# the time one account held everything.
+_MATERIAL, _OTHER = "Assets:CH:GmbH:Tax:InputVAT:Material", "Assets:CH:GmbH:Tax:InputVAT"
+
+
+def _two_input_accounts(class_4_on: str = _MATERIAL, class_6_on: str = _OTHER) -> str:
+    return (
+        _CHART.replace('InputVAT CHF\n  kmu: "1170"', 'InputVAT CHF\n  kmu: "1171"')
+        + f"""
+2026-07-01 open {_MATERIAL} CHF
+  kmu: "1170"
+
+2026-06-20 * "Subunternehmer" "Kontenklasse 4, before the second account"
+  Expenses:CH:GmbH:Material          100.00 CHF
+  {_OTHER}                             8.10 CHF
+  Assets:CH:GmbH:Current:UBS:CHF    -108.10 CHF
+
+2026-07-03 * "Subunternehmer" "Kontenklasse 4"
+  Expenses:CH:GmbH:Material          200.00 CHF
+  {class_4_on}                        16.20 CHF
+  Assets:CH:GmbH:Current:UBS:CHF    -216.20 CHF
+
+2026-07-04 * "Hoster" "Kontenklasse 6"
+  Expenses:CH:GmbH:IT:Hosting        100.00 CHF
+  {class_6_on}                         8.10 CHF
+  Assets:CH:GmbH:Current:UBS:CHF    -108.10 CHF
+"""
+    )
+
+
+def _input_figures(r: mwst.MwstReport) -> tuple[Decimal, Decimal, Decimal]:
+    return r.z400, r.z405, r.z479
+
+
+def test_input_vat_on_the_two_accounts_of_the_chart(tmp_path: Path) -> None:
+    r = _compute(tmp_path, _two_input_accounts())
+    assert _input_figures(r) == (Decimal("16.20"), Decimal("8.10"), Decimal("24.30"))
+    assert r.violations == []
+
+
+def test_input_vat_on_the_wrong_account_is_a_warning_and_moves_no_figure(tmp_path: Path) -> None:
+    r = _compute(tmp_path, _two_input_accounts(class_4_on=_OTHER, class_6_on=_MATERIAL))
+    # The counter-leg still decides the Ziffer: the return is the same.
+    assert _input_figures(r) == (Decimal("16.20"), Decimal("8.10"), Decimal("24.30"))
+    assert [(v.code, v.severity, v.narration) for v in r.violations] == [
+        ("vat-input-account", "warning", "Kontenklasse 4"),
+        ("vat-input-account", "warning", "Kontenklasse 6"),
+    ]
+    assert "KMU 1171" in r.violations[0].message and "KMU code 1170" in r.violations[0].message
+
+
+def test_input_vat_from_before_the_second_account_is_left_alone(tmp_path: Path) -> None:
+    led = tmp_path / "m.bean"
+    led.write_text(_two_input_accounts())
+    r = mwst.compute(led, "2026-04-01", "2026-06-30")
+    assert r.z400 == Decimal("8.10")  # Kontenklasse 4, on what was the only account
+    assert r.violations == []
+
+
 def test_flows_outside_ziffer_200(tmp_path: Path) -> None:
     r = _compute(tmp_path, _WIDE)
     assert r.z900 == Decimal("5000.00")  # tagged mwst: "subvention"

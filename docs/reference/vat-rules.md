@@ -140,6 +140,29 @@ split:
 
 479 = 400 + 405 + 410 − 415 − 420, as the form computes it.
 
+**Two accounts.** The KMU chart keeps input VAT on one account per Ziffer:
+**1170** for Kontenklasse 4, **1171** for investments and other operating
+expenses.[^input-accounts] `quints init` opens both. `input_vat` of
+`quints.toml` carries 1171, and its sub-account carries 1170:
+
+```beancount
+2026-01-01 open Assets:CH:GmbH:Tax:InputVAT:Material CHF
+  kmu: "1170"
+2026-01-01 open Assets:CH:GmbH:Tax:InputVAT CHF
+  kmu: "1171"
+```
+
+- Post the VAT of a Kontenklasse-4 purchase to `InputVAT:Material`, and
+  all other input VAT to `InputVAT`. Every sub-account of `input_vat` is
+  input VAT.
+- The counter-leg still decides the Ziffer. A leg on the wrong account
+  changes no figure of the return: quints warns (`vat-input-account`).
+- The settlement empties each account by what it holds.
+
+Books with one input-VAT account work as before. To split them, open the
+sub-account with `kmu: "1170"` and change the code of `input_vat` to 1171.
+quints checks the legs dated from the day both accounts are open.
+
 **Credits to InputVAT.** A supplier's credit note credits InputVAT together
 with the expense or investment it reduces. That credit reduces 400 or 405 in
 the period it is booked.[^art41] A credit with no such leg (input VAT moved
@@ -269,3 +292,4 @@ Keys are only ever added, never renamed or removed.
 [^due]: Art. 71 Abs. 1 (the return) and Art. 86 Abs. 1 MWSTG (the payment): "Innert 60 Tagen nach Ablauf der Abrechnungsperiode". [fedlex](https://www.fedlex.admin.ch/eli/cc/2009/615/de#art_86).
 [^art41]: Art. 41 Abs. 2 MWSTG: "Wird das von der steuerpflichtigen Person aufgewendete Entgelt korrigiert, so ist im Zeitpunkt, in dem die Korrektur verbucht oder das korrigierte Entgelt bezahlt wird, eine Anpassung des Vorsteuerabzuges vorzunehmen." [fedlex](https://www.fedlex.admin.ch/eli/cc/2009/615/de#art_41).
 [^entgelt]: Art. 18 Abs. 1 MWSTG: "Der Inlandsteuer unterliegen die im Inland durch steuerpflichtige Personen gegen Entgelt erbrachten Leistungen; sie sind steuerbar, soweit dieses Gesetz keine Ausnahme vorsieht." [fedlex](https://www.fedlex.admin.ch/eli/cc/2009/615/de#art_18).
+[^input-accounts]: Schweizer Kontenrahmen KMU, offizielle Schulversion (Mattle, Helbling, Pfaff), © [SwissAccounting](https://www.swissaccounting.org/kontenrahmen), Zürich, edition of October 2024: "1170 Vorsteuer MWST Material, Waren, Dienstleistungen, Energie, Kl. 4" and "1171 Vorsteuer MWST Investitionen, übriger Betriebsaufwand, Kl.1/5-8".

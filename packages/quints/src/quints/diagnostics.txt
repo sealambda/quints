@@ -151,6 +151,15 @@ transaction. Tag it `mwst: "vorsteuerkorrektur"` (Ziffer 415) or
 `mwst: "vorsteuerkuerzung"` (Ziffer 420). Input VAT booked before the
 liability began is reversed on the day it starts.
 
+## vat-input-account
+
+Warning. The books keep input VAT on the two accounts of the KMU chart, and
+this leg is on the wrong one. KMU 1170 holds the input VAT of purchases on
+Kontenklasse 4 (Ziffer 400). KMU 1171 holds the rest: investments and other
+operating expenses (Ziffer 405). The return is right either way, because
+the purchase decides the Ziffer. Post the leg to the other account:
+[How quints fills the VAT return](vat-rules.md#input-vat-400-vs-405).
+
 ## vat-turnover-untagged
 
 Error. Income outside codes 3000–3899 carries no `mwst:` tag. It may be

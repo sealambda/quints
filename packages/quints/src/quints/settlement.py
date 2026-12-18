@@ -15,7 +15,7 @@ ledger. The emitted balance assertions make bean-check verify the flush.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from datetime import date as Date
 from decimal import Decimal
@@ -54,6 +54,9 @@ class Settlement:
     # Under the Saldosteuersatz it is the statutory VAT invoiced minus the SSS
     # owed: the compensation for not deducting input tax, booked as income.
     difference: Decimal = Decimal("0")
+    # Of `input_vat`, what sits on each sub-account of InputVAT (the chart's
+    # 1170 beside 1171): each is emptied by what it holds.
+    input_vat_sub: dict[str, Decimal] = field(default_factory=dict)
 
 
 def _payable_balance(entries: data.Directives, upto: Date, cfg: config.Config) -> Decimal:
@@ -68,6 +71,20 @@ def _payable_balance(entries: data.Directives, upto: Date, cfg: config.Config) -
                 ):
                     bal += p.units.number
     return bal
+
+
+def _input_sub_balances(
+    entries: data.Directives, upto: Date, cfg: config.Config
+) -> dict[str, Decimal]:
+    held: dict[str, Decimal] = {}
+    for e in entries:
+        if not isinstance(e, data.Transaction) or e.date > upto:
+            continue
+        for p in e.postings:
+            sub = cfg.is_input_vat(p.account) and p.account != cfg.input_vat
+            if sub and p.units is not None and p.units.number is not None:
+                held[p.account] = held.get(p.account, Decimal("0")) + p.units.number
+    return {account: held[account] for account in sorted(held) if held[account]}
 
 
 def build_settlement(
@@ -103,6 +120,7 @@ def build_settlement(
         payable_after=payable_before - report.z500,
         method=report.vat_method,
         difference=report.output_vat + report.bezugsteuer_tax - report.z399,
+        input_vat_sub=_input_sub_balances(entries, d1, cfg),
     )
 
 
@@ -129,7 +147,9 @@ def settlement_text(s: Settlement, cfg: config.Config | None = None) -> str:
     if s.bezugsteuer:
         lines.append(_posting(cfg.bezugsteuer, s.bezugsteuer))
     if not saldo:
-        lines.append(_posting(cfg.input_vat, -s.input_vat))
+        on_subs = sum(s.input_vat_sub.values(), Decimal("0"))
+        lines.append(_posting(cfg.input_vat, -(s.input_vat - on_subs)))
+        lines += [_posting(account, -held) for account, held in s.input_vat_sub.items()]
     if s.difference:
         account = cfg.saldo_difference if saldo else cfg.rounding_income
         lines.append(_posting(account, -s.difference))
@@ -141,7 +161,10 @@ def settlement_text(s: Settlement, cfg: config.Config | None = None) -> str:
     if s.bezugsteuer:
         lines.append(f"{s.assert_date} balance {cfg.bezugsteuer:<38}    0.00 CHF")
     if not saldo:
+        # A balance on an account sums its sub-accounts: with each of them
+        # asserted empty too, none hides behind the other.
         lines.append(f"{s.assert_date} balance {cfg.input_vat:<38}    0.00 CHF")
+        lines += [f"{s.assert_date} balance {a:<38}    0.00 CHF" for a in s.input_vat_sub]
     return "\n".join(lines)
 
 

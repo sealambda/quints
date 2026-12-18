@@ -441,6 +441,10 @@ def _missing_rate(e: data.Transaction, p: data.Posting, exc: ledger.RateUnavaila
     )
 
 
+def _is_vat_account(account: str, cfg: config.Config) -> bool:
+    return account in (cfg.output_vat, cfg.bezugsteuer) or cfg.is_input_vat(account)
+
+
 def _vat_leg_chf(
     e: data.Transaction, p: data.Posting, price_map: bc_prices.PriceMap, detail: _Detail
 ) -> Decimal | None:
@@ -697,7 +701,7 @@ def _is_pre_liability_reversal(
         n = p.units.number if p.units is not None else None
         if n is None:
             return False
-        if p.account == cfg.input_vat and n < 0 and not set(INPUT_ZIFFERN) & posting_tokens(p, e):
+        if cfg.is_input_vat(p.account) and n < 0 and not set(INPUT_ZIFFERN) & posting_tokens(p, e):
             moved = True
         elif not (p.account.startswith("Expenses:") and n > 0):
             return False
@@ -735,6 +739,8 @@ class _Detail:
     export: list[RevenueLine] = field(default_factory=list)
     other_revenue: list[RevenueLine] = field(default_factory=list)
     notices: list[str] = field(default_factory=list)
+    # The day the books open their second input-VAT account: see _input_split.
+    input_split: Date | None = None
 
 
 @dataclass
@@ -772,6 +778,7 @@ def compute(
     codes = kmu.kmu_map(entries, cfg.entity_marker)
 
     t, detail = _Totals(), _Detail(violations=list(problems))  # a shared load's list stays
+    detail.input_split = _input_split(entries, cfg, codes)
     # The day liability starts — the registration, not a later method change.
     registered_from = base.vat_phases[0].start if base.vat_phases else None
     for e in entries:
@@ -784,6 +791,41 @@ def compute(
     report.liable_from, report.liable_to = str(d0), str(d1)
     report.notices = lifecycle_notices(base, cfg, d0, d1) + detail.notices
     return report
+
+
+# The chart's two input-tax accounts and the Ziffer each one stands for.
+INPUT_ACCOUNT_ZIFFERN = {"1170": "400", "1171": "405"}
+
+
+def _input_split(entries: data.Entries, cfg: config.Config, codes: dict[str, str]) -> Date | None:
+    """The day the books hold both 1170 and 1171, or None while they keep one
+    input-VAT account: before it, that one account rightly held everything."""
+    opened: dict[str, Date] = {}
+    for e in entries:
+        if isinstance(e, data.Open) and cfg.is_input_vat(e.account):
+            opened.setdefault(codes.get(e.account, ""), e.date)
+    if not set(INPUT_ACCOUNT_ZIFFERN) <= set(opened):
+        return None
+    return max(opened[code] for code in INPUT_ACCOUNT_ZIFFERN)
+
+
+def _input_account_check(
+    e: data.Transaction, p: data.Posting, n: Decimal, ziffer: str, codes: dict[str, str]
+) -> Violation | None:
+    """Input VAT on the account of the other Ziffer. The return is right either
+    way (the counter-leg decides the Ziffer): it is the account that misstates."""
+    code = codes.get(p.account, "")
+    wanted = {z: c for c, z in INPUT_ACCOUNT_ZIFFERN.items()}.get(ziffer)
+    if wanted is None or code not in INPUT_ACCOUNT_ZIFFERN or code == wanted:
+        return None
+    return ledger.violation_at(
+        e,
+        f"input VAT of Ziffer {ziffer} is on {p.account} (KMU {code}) — "
+        f"it belongs on the input-VAT account with KMU code {wanted}",
+        code="vat-input-account",
+        severity="warning",
+        posted=n,
+    )
 
 
 def lifecycle_notices(base: config.Config, cfg: config.Config, d0: Date, d1: Date) -> list[str]:
@@ -881,7 +923,7 @@ def _transaction(
         acct = p.account
         tokens = posting_tokens(p, e)
         unknown |= _unknown_tokens(tokens, cfg)
-        vat_leg = acct in (cfg.output_vat, cfg.bezugsteuer, cfg.input_vat)
+        vat_leg = _is_vat_account(acct, cfg)
         if vat_leg and p.units.currency != "CHF":
             n = _vat_leg_chf(e, p, price_map, detail)
             if n is None:
@@ -893,14 +935,14 @@ def _transaction(
             elif acct == cfg.bezugsteuer:
                 # Credits accrue; a debit outside a settlement reverses one.
                 _bezugsteuer(e, p, -n, tokens, cfg, state.current, t, detail)
-            elif acct == cfg.input_vat:
+            elif cfg.is_input_vat(acct):
                 t.input_moved += n
                 _input_vat(e, p, n, tokens, codes, price_map, cfg, t, detail)
             elif acct.startswith(cfg.income_prefix) or acct in cfg.advances:
                 _turnover(e, p, n, tokens, codes, price_map, cfg, state, t, detail)
         except ledger.RateUnavailable as exc:  # raised before anything accrues
             detail.violations.append(_missing_rate(e, p, exc))
-            if acct == cfg.input_vat:
+            if cfg.is_input_vat(acct):
                 t.input_left_out += n
 
     saldo = cfg.vat_method == "saldo"
@@ -994,6 +1036,10 @@ def _input_vat(
         # A supplier credit note's credit reduces it, in the period it is
         # booked (Art. 41 Abs. 2 MWSTG).
         _acc(t.inputs, ziffer, n)
+    if detail.input_split is not None and e.date >= detail.input_split:
+        misplaced = _input_account_check(e, p, n, ziffer, codes)
+        if misplaced is not None:
+            detail.violations.append(misplaced)
     original, currency, rate = _original(p, abs(n))
     detail.vat_lines.append(
         VatLine(str(e.date), e.payee or "", e.narration or "", original, currency, rate, n, ziffer)
