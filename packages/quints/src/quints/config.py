@@ -560,8 +560,13 @@ _JSON_KINDS: dict[str, dict[str, object]] = {
         "items": {"type": "array", "items": {"type": "string"}, "minItems": 3, "maxItems": 3},
     },
 }
+# The languages quints prints statements in: English and the three the
+# official KMU chart is published in.
+REPORT_LANGUAGES = ("en", "de", "fr", "it")
+
 # Keys with one meaning wherever they appear, and a closed set of values.
 _JSON_ENUMS: dict[str, list[str]] = {
+    "language": list(REPORT_LANGUAGES),
     "legal_form": list(LEGAL_FORMS),
     "vat_method": list(VAT_METHODS),
     "period": list(PERIOD_KINDS),

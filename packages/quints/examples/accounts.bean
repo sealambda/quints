@@ -4,62 +4,62 @@
 ; see AGENTS.md and `quints report konten`.
 
 2026-01-01 open Assets:CH:GmbH:Current:UBS:CHF CHF
-  kmu: "1020"  ; Bank deposits
+  kmu: "1020"  ; Cash at bank (incl. Postfinance)
 2026-01-01 open Assets:CH:GmbH:Receivable:Trade
-  kmu: "1100"  ; Trade receivables
+  kmu: "1100"  ; Trade receivables / Accounts receivable
 2026-01-01 open Assets:CH:GmbH:Receivable:Disbursements
-  kmu: "1190"  ; Other short-term receivables
+  kmu: "1190"  ; Other current receivables
 2026-01-01 open Assets:CH:GmbH:Tax:InputVAT CHF
-  kmu: "1170"  ; Input VAT
+  kmu: "1170"  ; Input Tax VAT on cost of materials, goods, services, energy
 2026-01-01 open Liabilities:CH:GmbH:Payable:Trade
-  kmu: "2000"  ; Trade payables
+  kmu: "2000"  ; Trade creditors / Accounts payable
 2026-01-01 open Liabilities:CH:GmbH:Advances:Domestic
-  kmu: "2030"  ; Advances received
+  kmu: "2030"  ; Prepayments received
 2026-01-01 open Liabilities:CH:GmbH:Advances:Export
-  kmu: "2030"  ; Advances received
+  kmu: "2030"  ; Prepayments received
 ; Fixed assets: `quints close depreciation --year <year>` prints the
 ; year's write-down from the metadata below, and `quints close check`
 ; verifies it was booked. Rates are the ESTV Merkblatt A/1995 maxima
 ; (percent of book value; halve them for linear depreciation). Laptops
 ; and other IT go under kmu: "1520" with category "it-equipment" (40%).
 2026-01-01 open Assets:CH:GmbH:FixedAssets:Equipment CHF
-  kmu: "1510"  ; Furniture and equipment
+  kmu: "1510"  ; Equipment and facilities
   depreciation: "declining"  ; or "linear" — cost / useful_life_years
   depreciation_rate: "25"  ; percent; Merkblatt A/1995 max for this category
   depreciation_category: "furniture"  ; Geschäftsmobiliar und Einrichtungen
   residual: "1"  ; the pro-memoria franc this never depreciates below
 2026-01-01 open Liabilities:CH:GmbH:Tax:OutputVAT CHF
-  kmu: "2200"  ; VAT due
+  kmu: "2200"  ; VAT owed
 2026-01-01 open Liabilities:CH:GmbH:Tax:Bezugsteuer CHF
-  kmu: "2200"  ; VAT due
+  kmu: "2200"  ; VAT owed
 2026-01-01 open Liabilities:CH:GmbH:Tax:PayableVAT CHF
-  kmu: "2200"  ; VAT due
+  kmu: "2200"  ; VAT owed
 2026-01-01 open Equity:CH:GmbH:Capital:Share CHF
   kmu: "2800"  ; Share capital
 2026-01-01 open Income:CH:GmbH:Consulting:External:Domestic
-  kmu: "3400"  ; Revenue from services
+  kmu: "3400"  ; Revenues from services
 2026-01-01 open Income:CH:GmbH:Consulting:External:Export
-  kmu: "3400"  ; Revenue from services
+  kmu: "3400"  ; Revenues from services
 2026-01-01 open Expenses:CH:GmbH:IT:Hosting
-  kmu: "6570"  ; IT expenses
+  kmu: "6570"  ; IT and computing expenses, including leasing
 2026-01-01 open Expenses:CH:GmbH:Depreciation CHF
-  kmu: "6800"  ; Depreciation
+  kmu: "6800"  ; Depreciation and value adjustments on capital assets items
 2026-01-01 open Expenses:CH:GmbH:FX:CurrencyLoss CHF
-  kmu: "6900"  ; Financial expenses
+  kmu: "6900"  ; Financial expense
 2026-01-01 open Income:CH:GmbH:Rounding CHF
   kmu: "6950"  ; Financial income
 2026-01-01 open Income:CH:GmbH:FX:CurrencyGain CHF
   kmu: "6950"  ; Financial income
 2026-01-01 open Assets:CH:GmbH:Current:Wise:CHF CHF
-  kmu: "1020"  ; Bank deposits
+  kmu: "1020"  ; Cash at bank (incl. Postfinance)
 2026-01-01 open Assets:CH:GmbH:Current:Wise:EUR EUR
-  kmu: "1020"  ; Bank deposits
+  kmu: "1020"  ; Cash at bank (incl. Postfinance)
 2026-01-01 open Assets:CH:GmbH:Current:Wise:USD USD
-  kmu: "1020"  ; Bank deposits
+  kmu: "1020"  ; Cash at bank (incl. Postfinance)
 2026-01-01 open Expenses:CH:GmbH:BankFees:Wise
   kmu: "6940"  ; Bank charges
 2026-01-01 open Assets:CH:GmbH:Current:Stripe:EUR EUR
-  kmu: "1020"  ; Bank deposits
+  kmu: "1020"  ; Cash at bank (incl. Postfinance)
 2026-01-01 open Expenses:CH:GmbH:BankFees:Stripe
   kmu: "6940"  ; Bank charges
 2026-01-01 open Expenses:CH:GmbH:Admin:Bookkeeping

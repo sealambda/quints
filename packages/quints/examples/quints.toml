@@ -45,7 +45,7 @@ fx_loss = "Expenses:CH:GmbH:FX:CurrencyLoss"
 rounding_income = "Income:CH:GmbH:Rounding"
 
 [report]
-language = "en"                     # or "de"; --lang overrides
+language = "en"  # or "de", "fr", "it"; --lang overrides
 
 # Year-end close (`quints close check` / `quints close depreciation`).
 # Depreciation rates and methods live on the fixed-asset accounts in

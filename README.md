@@ -181,3 +181,8 @@ distribution to PyPI.
 professional tax or legal advice and comes without warranty (GPL-2.0,
 sections 11–12). You, or your Treuhänder, stay responsible for what you file
 and sign.
+
+The account names in `kontenrahmen.toml` are the Schulkontenrahmen KMU by
+Mattle, Helbling and Pfaff, ©
+[SwissAccounting](https://www.swissaccounting.org/kontenrahmen), Zürich. They
+are reproduced with the source acknowledged, which is what the publisher asks.

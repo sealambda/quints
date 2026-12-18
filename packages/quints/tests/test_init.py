@@ -41,16 +41,16 @@ def test_plan_is_deterministic():
 
 
 def test_backbone_accounts_carry_known_kmu_codes():
-    # Every account the backbone opens must map to a real KMU Kontenrahmen
-    # code, or `quints.plugins.kmu` rejects the ledger.
+    # Every account the backbone opens carries a code the chart names for
+    # that legal form: a bare code on a statement means the scaffold drifted.
     for legal_form in ("gmbh", "ag", "einzelfirma"):
         chart = _files(init.Answers(legal_form=legal_form, importers=("ubs", "wise", "stripe")))[
             "accounts.bean"
         ]
         codes = re.findall(r'kmu: "(\d{4})"', chart)
         assert codes, "backbone emitted no accounts"
-        unknown = [c for c in codes if c not in kmu.KMU_NAMES]
-        assert not unknown, f"kmu codes absent from KMU_NAMES: {unknown}"
+        unnamed = [c for c in codes if kmu.kmu_name(c, "en", legal_form) == c]
+        assert not unnamed, f"{legal_form}: kmu codes the chart does not name: {unnamed}"
 
 
 def test_backbone_opens_the_trade_payables_account():
@@ -145,6 +145,12 @@ def test_rejects_an_unknown_vat_method():
     # `saldo` is supported now — see test_saldo.py for the acceptance tests.
     with pytest.raises(init.InitError, match="unknown vat_method"):
         init.plan(init.Answers(vat_method="pauschal"))
+
+
+def test_rejects_a_report_language_quints_has_no_wording_for():
+    with pytest.raises(init.InitError, match="unknown report_language 'es'"):
+        init.plan(init.Answers(report_language="es"))
+    assert init.plan(init.Answers(report_language="it"))
 
 
 def test_rejects_unknown_legal_form():

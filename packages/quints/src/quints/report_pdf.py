@@ -46,9 +46,9 @@ class Line(TypedDict):
 
 
 def _money(value: Decimal, lang: str) -> str:
-    """Swiss apostrophe thousands for German (1'234.56), anglo otherwise."""
+    """Swiss apostrophe thousands (1'234.56) in the national languages, anglo in English."""
     text = ui.money(value)
-    return text.replace(",", "'") if lang == "de" else text
+    return text if lang == "en" else text.replace(",", "'")
 
 
 def _line(
@@ -204,40 +204,7 @@ def _date(iso: str, lang: str) -> str:
 
 # The document is Bilanz + Erfolgsrechnung, not the whole Jahresrechnung: that
 # includes the notes (Art. 958 Abs. 2 OR), which this PDF leaves out.
-_TEXT = {
-    "en": {
-        "title": "Balance sheet and income statement",
-        "code": "Account",
-        "item": "Item",
-        "law": "CO",
-    },
-    "de": {
-        "title": "Bilanz und Erfolgsrechnung",
-        "code": "Konto",
-        "item": "Position",
-        "law": "OR",
-    },
-}
-
-_SIGNATURES = {
-    "en": {
-        "place_date": "Place, date",
-        "chair": "Chair of the management body",
-        "accounting": "Responsible for financial reporting",
-        "no_notes": "The notes to the accounts (Art. 959c CO) are not part of this document.",
-    },
-    "de": {
-        "place_date": "Ort, Datum",
-        "chair": "Vorsitz des obersten Leitungsorgans",
-        "accounting": "Verantwortlich für die Rechnungslegung",
-        "no_notes": "Der Anhang (Art. 959c OR) ist nicht Teil dieses Dokuments.",
-    },
-}
-
-_PROBLEMS_TITLE = {
-    "en": "Problems in the books — these statements may be incomplete",
-    "de": "Prüfung — Probleme in der Buchhaltung, die Abschlüsse sind evtl. unvollständig",
-}
+_SIGNATURES = ("place_date", "chair", "accounting", "no_notes")
 
 
 def build_context(
@@ -253,10 +220,7 @@ def build_context(
     fx_note = ""
     if bilanz.converted:
         parts = ", ".join(f"{_money(v, lang)} {c}" for c, v in sorted(bilanz.converted.items()))
-        fx_note = {
-            "en": f"Non-CHF balances valued at the {_date(bilanz.at, lang)} rate: {parts}.",
-            "de": f"Fremdwährungsbestände zum Kurs per {_date(bilanz.at, lang)} bewertet: {parts}.",
-        }.get(lang, "")
+        fx_note = label("fx_note", lang).format(at=_date(bilanz.at, lang), parts=parts)
     if bilanz.unrealized_fx:
         fx_note += f" {label('unrealized_fx', lang)}: {_money(bilanz.unrealized_fx, lang)}."
     # Both statements load the same books: list each problem once.
@@ -273,14 +237,14 @@ def build_context(
         b_lines = with_prior(b_lines, bilanz_lines(prior[0], lang))
         e_lines = with_prior(e_lines, erfolg_lines(prior[1], lang))
         columns.append(prior[0].at[:4])
-    text = _TEXT.get(lang, _TEXT["en"])
-    title = f"{text['title']} {bilanz.at[:4]}"
+    title = f"{label('statements_title', lang)} {bilanz.at[:4]}"
+    law = label("law", lang)
     return {
         "lang": lang,
         "columns": columns,
-        "head": {"code": text["code"], "item": text["item"]},
+        "head": {"code": label("account", lang), "item": label("item", lang)},
         "document": {"title": f"{title} · {issuer.name}" if issuer else title},
-        "signatures": _SIGNATURES.get(lang, _SIGNATURES["en"]),
+        "signatures": {k: label(k, lang) for k in _SIGNATURES},
         "issuer": {
             "name": issuer.name if issuer else "",
             "address": issuer.address if issuer else [],
@@ -288,18 +252,17 @@ def build_context(
         },
         "brand": brand_context(issuer.brand if issuer else Brand(), logo),
         "violations": problems,
-        "violations_title": _PROBLEMS_TITLE.get(lang, _PROBLEMS_TITLE["en"]),
+        "violations_title": label("problems_statements", lang),
         "bilanz": {
             "title": label("bilanz_title", lang),
-            "subtitle": f"{label('as_at', lang)} {_date(bilanz.at, lang)}"
-            f" · Art. 959a {text['law']} · CHF",
+            "subtitle": f"{label('as_at', lang)} {_date(bilanz.at, lang)} · Art. 959a {law} · CHF",
             "lines": b_lines,
             "note": fx_note,
         },
         "erfolg": {
             "title": label("erfolg_title", lang),
             "subtitle": f"{_date(erfolg.date_from, lang)} – {_date(erfolg.date_to, lang)}"
-            f" · Art. 959b {text['law']} · CHF",
+            f" · Art. 959b {law} · CHF",
             "lines": e_lines,
         },
     }

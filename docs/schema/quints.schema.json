@@ -177,7 +177,13 @@
       "additionalProperties": false,
       "properties": {
         "language": {
-          "type": "string"
+          "type": "string",
+          "enum": [
+            "en",
+            "de",
+            "fr",
+            "it"
+          ]
         }
       }
     },

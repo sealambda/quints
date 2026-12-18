@@ -209,7 +209,7 @@ section only matters for a ledger that declares none: see
 
 ```toml
 [report]
-language = "en"    # or "de"; --lang overrides per command
+language = "en"    # or "de", "fr", "it"; --lang overrides per command
 ```
 
 ## `[close]`

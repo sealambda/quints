@@ -76,7 +76,7 @@ Add income/expense sub-trees for this business as `open` directives in
 
 ```beancount
 2026-01-01 open Expenses:CH:GmbH:Marketing:Ads CHF
-  kmu: "6600"  ; Advertising
+  kmu: "6600"  ; Advertising expense
 ```
 
 See the codes already in use:

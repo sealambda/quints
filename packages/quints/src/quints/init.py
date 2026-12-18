@@ -17,7 +17,7 @@ GmbH/AG gets share capital (2800), an Einzelunternehmen gets owner's equity
 (2800), capital contributions (2820) and the Privat account (2850). The form
 also names the account namespace (``:CH:GmbH:``, ``:CH:AG:``,
 ``:CH:Einzelfirma:``). Every entity account is opened with a four-digit
-``kmu:`` code (seeded from :data:`quints.kmu.KMU_NAMES`) so
+``kmu:`` code (one the chart behind :func:`quints.kmu.kmu_name` names) so
 ``quints.plugins.kmu`` and the statutory statements work out of the box.
 
 The **leaves** — business-specific income/expense sub-trees, importer rules —
@@ -134,8 +134,8 @@ QUESTIONS: tuple[Question, ...] = (
     Question(
         "report_language",
         "--lang",
-        "Report language (en/de)",
-        choices=("en", "de"),
+        f"Report language ({'/'.join(config.REPORT_LANGUAGES)})",
+        choices=config.REPORT_LANGUAGES,
         source="A preference: the language of statements and VAT reports. "
         "Any command overrides it with --lang.",
     ),
@@ -327,8 +327,8 @@ def _equity(answers: Answers) -> list[_Account]:
 def _backbone(answers: Answers) -> list[_Account]:
     """The KMU account skeleton, deduped, in a stable order.
 
-    Every account carries a ``kmu:`` code that exists in
-    :data:`quints.kmu.KMU_NAMES`, so the statutory statements name it and the
+    Every account carries a ``kmu:`` code that :func:`quints.kmu.kmu_name`
+    names for the legal form, so the statutory statements name it and the
     plugin accepts it.
     """
     cfg = _cfg(answers)
@@ -932,7 +932,7 @@ def _quints_toml(answers: Answers) -> str:
         *_vat_section(answers),
         "",
         "[report]",
-        f'language = "{answers.report_language}"                     # or "de"; --lang overrides',
+        f'language = "{answers.report_language}"  # or "de", "fr", "it"; --lang overrides',
         "",
         "# Year-end close (`quints close check` / `quints close depreciation`).",
         "# Depreciation rates and methods live on the fixed-asset accounts in",
@@ -1299,7 +1299,7 @@ Add income/expense sub-trees for this business as `open` directives in
 
 ```beancount
 {_open_date(answers)} open Expenses:CH:{_component(answers)}:Marketing:Ads CHF
-  kmu: "6600"  ; Advertising
+  kmu: "6600"  ; Advertising expense
 ```
 
 See the codes already in use:
@@ -1620,6 +1620,17 @@ def plan(answers: Answers) -> list[ScaffoldFile]:
     return files
 
 
+def _validate_preferences(answers: Answers) -> None:
+    """The answers that are a pick from a list, not a fact about the business."""
+    if answers.report_language not in config.REPORT_LANGUAGES:
+        raise InitError(
+            f"unknown report_language {answers.report_language!r} — "
+            f"supported: {', '.join(config.REPORT_LANGUAGES)}"
+        )
+    if answers.ci not in _CI:
+        raise InitError(f"unknown ci {answers.ci!r} — supported: {', '.join(_CI)}")
+
+
 def _validate(answers: Answers) -> None:
     if answers.legal_form not in config.LEGAL_FORMS:
         raise InitError(
@@ -1655,8 +1666,7 @@ def _validate(answers: Answers) -> None:
                 f"{spec} is not a Saldosteuersatz — the ESTV grants one of "
                 f"{permitted} (Verordnung der ESTV, SR 641.202.62)"
             )
-    if answers.ci not in _CI:
-        raise InitError(f"unknown ci {answers.ci!r} — supported: {', '.join(_CI)}")
+    _validate_preferences(answers)
     unknown = [i for i in answers.importers if i not in _KNOWN_IMPORTERS]
     if unknown:
         raise InitError(
