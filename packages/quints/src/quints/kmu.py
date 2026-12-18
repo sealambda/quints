@@ -117,6 +117,17 @@ KMU_NAMES: dict[str, dict[str, str]] = {
     "4400": {"en": "Purchased services", "de": "Aufwand für bezogene Dienstleistungen"},
     "5000": {"en": "Wages and salaries", "de": "Lohnaufwand"},
     "5700": {"en": "Social security expenses", "de": "Sozialversicherungsaufwand"},
+    "6000": {"en": "Premises expenses", "de": "Raumaufwand"},
+    "6100": {
+        "en": "Maintenance, repairs and replacement of movable fixed assets",
+        "de": "Unterhalt, Reparaturen, Ersatz mobile Sachanlagen",
+    },
+    "6200": {"en": "Vehicle and transport expenses", "de": "Fahrzeug- und Transportaufwand"},
+    "6300": {
+        "en": "Property insurance, duties, fees and permits",
+        "de": "Sachversicherungen, Abgaben, Gebühren, Bewilligungen",
+    },
+    "6400": {"en": "Energy and disposal expenses", "de": "Energie- und Entsorgungsaufwand"},
     "6500": {"en": "Administrative expenses", "de": "Verwaltungsaufwand"},
     "6530": {"en": "Accounting and consulting fees", "de": "Buchführungs- und Beratungsaufwand"},
     "6570": {"en": "IT expenses", "de": "Informatikaufwand"},

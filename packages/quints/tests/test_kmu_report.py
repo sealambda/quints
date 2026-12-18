@@ -169,6 +169,8 @@ def test_labels_are_bilingual():
     assert kmu.label("bilanz_title", "en") == "Balance sheet"
     assert kmu.kmu_name("6570", "de") == "Informatikaufwand"
     assert kmu.kmu_name("6570", "en") == "IT expenses"
+    assert kmu.kmu_name("6400", "de") == "Energie- und Entsorgungsaufwand"
+    assert kmu.kmu_name("6400", "en") == "Energy and disposal expenses"
     assert kmu.kmu_name("9999", "en") == "9999"  # unknown code degrades, never errors
 
 
