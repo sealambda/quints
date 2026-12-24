@@ -52,7 +52,7 @@
 )
 #set text(font: body, size: 9.5pt, fill: ink, lang: d.lang, region: d.region)
 #set par(justify: false, leading: 0.65em)
-#show heading.where(level: 1): it => disp(it.body, size: 25pt, fill: accent)
+#show heading.where(level: 1): it => disp(it.body, size: 25pt)
 #show heading: set block(above: 0pt, below: 6mm)
 
 #header
@@ -173,16 +173,16 @@
     )
     v(6pt)
   }
-  // The amount due — and by when — is what a reader looks for: accent on a
-  // tinted band whose tint bleeds past the column, so the amount itself stays
-  // on the figure column above.
+  // The amount due — and by when — is what a reader looks for: the largest
+  // figure, in ink on a tinted band whose tint bleeds past the column, so the
+  // amount itself stays on the figure column above.
   #block(fill: panel, inset: (y: 7pt), outset: (x: bleed), width: 100%,
     grid(columns: (1fr, auto), column-gutter: 6mm, row-gutter: 5pt, align: (left + bottom, right + bottom),
-      label(if d.advances.len() > 0 { L.amount_due } else { L.grand_total }, fill: accent),
-      [#text(size: 8pt, fill: accent, tracking: 0.05em)[#d.currency]
-        #fig(d.totals.amount_due, weight: "medium", fill: accent, size: 12pt)],
+      label(if d.advances.len() > 0 { L.amount_due } else { L.grand_total }, fill: ink),
+      [#text(size: 8pt, tracking: 0.05em)[#d.currency]
+        #fig(d.totals.amount_due, weight: "medium", size: 12pt)],
       ..(if d.invoice.due_date != "" {
-        (label(L.due_date, fill: accent), text(size: 8.5pt, fill: accent)[#tab(d.invoice.due_date)])
+        (label(L.due_date, fill: ink), text(size: 8.5pt)[#tab(d.invoice.due_date)])
       } else { () }),
     ),
   )
@@ -227,7 +227,7 @@
   block(fill: panel, inset: (y: 9pt), outset: (x: bleed), width: 100%, breakable: false, grid(
     columns: (1fr, auto), column-gutter: 7mm,
     [
-      #label(L.payment_to, fill: accent)
+      #label(L.payment_to, fill: ink)
       #v(5pt)
       // Beneficiary, IBAN, BIC — the three fields a payer retypes into their
       // banking form, and the three a mismatch bounces the transfer on. The

@@ -233,8 +233,8 @@ accent = "#6b1f4a"
 
 | Key | Meaning | Default |
 |---|---|---|
-| `accent` | the one saturated colour: title, amount due, leading rules | `#6b1f4a` |
-| `ink` | body copy | `#1c1618` |
+| `accent` | the one saturated colour: a single line or bar on each page, never text | `#6b1f4a` |
+| `ink` | text | `#1c1618` |
 | `subtle` | labels and secondary text | `#655753` |
 | `rule` | hairlines | `#cfbdb7` |
 | `panel` | the fill behind bounded blocks | `#ede4e0` |

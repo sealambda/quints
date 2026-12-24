@@ -1,6 +1,6 @@
 // quints replacement voucher — data-driven (reads data.json), one page, one
-// language. Tokens, families, labels and header come from brand.typ: accent
-// leads, mono carries what is matched on (the reference, the amount).
+// language. Tokens, families, labels and header come from brand.typ. Accent is
+// the bar beside the notice; mono carries what is matched on (reference, amount).
 #import "brand.typ": *
 #let L = d.labels
 #let V = d.voucher
@@ -15,7 +15,7 @@
 #set page(paper: "a4", margin: (x: 20mm, top: 16mm, bottom: 24mm))
 #set text(font: body, size: 9.5pt, fill: ink, lang: d.lang, region: "CH")
 #set par(justify: false, leading: 0.65em)
-#show heading.where(level: 1): it => block(below: 5mm, disp(it.body, size: 25pt, fill: accent))
+#show heading.where(level: 1): it => block(below: 5mm, disp(it.body, size: 25pt))
 
 #header
 #v(4mm)
@@ -25,7 +25,7 @@
 = #L.title
 // The one thing a reader of this voucher must not miss.
 #block(width: 100%, fill: panel, inset: (x: 4mm, y: 3mm), stroke: (left: 2pt + accent))[
-  #text(weight: "medium", fill: accent)[#L.notice]
+  #text(weight: "medium")[#L.notice]
 ]
 #v(7mm)
 
