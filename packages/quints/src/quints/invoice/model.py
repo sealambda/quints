@@ -9,6 +9,7 @@ one contract.
 from __future__ import annotations
 
 import calendar
+import dataclasses
 import json
 import re
 import tomllib
@@ -31,8 +32,7 @@ from pydantic import (
     model_validator,
 )
 
-from .. import ledger
-from ..pdf import Brand
+from .. import config, ledger
 from . import bank
 
 
@@ -709,7 +709,25 @@ class BankAccount(BaseModel):
         return bank.clean_bic(v) if v and v.strip() else None
 
 
+def _moved_brand(block: object) -> str:
+    """What to do with an issuer's `brand:` block: the new home of each key."""
+    brand = {f.name for f in dataclasses.fields(config.Brand)}
+    out = [
+        "`brand:` is now set in quints.toml, for every document. Move its keys "
+        "(logo and font_dir are relative to quints.toml there), then delete the block:"
+    ]
+    for key in block if isinstance(block, dict) else ():
+        section = "invoice" if key in ("credit", "address_window", "address_top") else "brand"
+        known = section == "invoice" or key in brand
+        out.append(
+            f"  brand.{key} → " + (f"[{section}] {key}" if known else "not a key: delete it")
+        )
+    return "\n".join(out)
+
+
 class Issuer(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     name: str
     address: list[str] = Field(min_length=1)
     # The VAT number (`CHE-123.456.789 MWST`) — required on every invoice of a
@@ -720,7 +738,13 @@ class Issuer(BaseModel):
     email: str | None = None
     phone: str | None = None
     bank: dict[str, BankAccount] = Field(default_factory=dict)
-    brand: Brand = Field(default_factory=Brand)
+
+    @model_validator(mode="before")
+    @classmethod
+    def _brand_moved(cls, data: object) -> object:
+        if isinstance(data, dict) and "brand" in data:
+            raise ValueError(_moved_brand(data["brand"]))
+        return data
 
     def account(self, currency: str) -> BankAccount:
         try:
@@ -799,26 +823,8 @@ def document_path(inv: Invoice, income_account: str, root: Path = Path("document
     return root.joinpath(*income_account.split(":")) / name
 
 
-def _resolve_asset(p: str | None, issuer_dir: Path) -> str | None:
-    """Resolve a brand asset path (logo, font_dir) from the issuer config.
-
-    As given first (absolute, or relative to the cwd — the historical
-    contract), then relative to the issuer file's directory, then to its
-    parent (the project root, for `invoicing/…`-style paths) — so the
-    scaffolded config renders with its wordmark from any working directory."""
-    if p is None or Path(p).is_absolute() or Path(p).exists():
-        return p
-    for root in (issuer_dir, issuer_dir.parent):
-        if (root / p).exists():
-            return str(root / p)
-    return p
-
-
 def load_issuer(path: Path) -> Issuer:
-    issuer = Issuer.model_validate(load_mapping(path))
-    issuer.brand.logo = _resolve_asset(issuer.brand.logo, path.parent)
-    issuer.brand.font_dir = _resolve_asset(issuer.brand.font_dir, path.parent)
-    return issuer
+    return Issuer.model_validate(load_mapping(path))
 
 
 def issuer_beside(ledger_path: Path) -> Issuer | None:

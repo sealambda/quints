@@ -13,11 +13,15 @@ from __future__ import annotations
 import json
 import shutil
 from collections.abc import Mapping
+from dataclasses import asdict
 from datetime import UTC, date, datetime
 from pathlib import Path
-from typing import Annotated, Literal
+from typing import TYPE_CHECKING, Literal
 
-from pydantic import BaseModel, Field, StringConstraints
+from .config import Brand, ConfigError
+
+if TYPE_CHECKING:
+    import typst
 
 BRAND_TEMPLATE = Path(__file__).parent / "brand.typ"
 # Always on the search path: the default brand families (Geist, Geist Mono,
@@ -25,90 +29,60 @@ BRAND_TEMPLATE = Path(__file__).parent / "brand.typ"
 # the only face the QR-bill payment part is allowed to use that we can ship.
 # See fonts/README.md.
 BUNDLED_FONTS = Path(__file__).parent / "fonts"
-BUNDLED_FAMILIES = frozenset({"Geist", "Geist Mono", "Newsreader", "Liberation Sans"})
 
 
-# Every hex form Typst's `rgb()` takes: RGB, RGBA, RRGGBB, RRGGBBAA. `accent`
-# used to be a bare `str` handed straight to `rgb()`, so anything shorthand that
-# rendered before still loads; only strings Typst would have rejected anyway are
-# caught here, and now at config-load time instead of mid-render.
-HexColor = Annotated[
-    str, StringConstraints(pattern=r"^#([0-9A-Fa-f]{3,4}|[0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$")
-]
+def _missing(brand: Brand, fonts: typst.Fonts) -> str | None:
+    """The first [brand] key whose family isn't in ``fonts``. Typst ignores case."""
+    families = {family.lower() for family in fonts.families()}
+    keys = ("font", "font_display", "font_mono")
+    return next((key for key in keys if getattr(brand, key).lower() not in families), None)
 
 
-class Brand(BaseModel):
-    """Typography and colour tokens the template renders with.
+def _fonts(brand: Brand) -> typst.Fonts:
+    """The fonts a document may use: ours, plus the brand's `font_dir`.
 
-    The defaults are Sealambda's brand — the Tyrian palette and the three OFL
-    families bundled with the package (Geist body, Newsreader title, Geist
-    Mono figures), so an unconfigured issuer still gets a designed invoice
-    with fixed-width, digit-aligned amounts. An issuer with their own palette
-    and families overrides them all.
+    Machine-installed fonts stay off. With them on, a variable font installed on
+    one machine shadows the static cuts of the same family and every weight
+    silently collapses to its default instance: the same document then renders
+    differently on a colleague's machine. Only a brand without a `font_dir` that
+    names a family we don't ship turns them on.
+
+    Typst replaces a family it can't find without a word, so one is an error here.
     """
+    import typst
 
-    accent: HexColor = "#6b1f4a"  # title, amount due, leading rules
-    font: str = "Geist"
-    font_display: str | None = "Newsreader"  # title/wordmark family; None → `font`
-    font_display_stretch: int = 100  # CSS-style font-stretch % (125 → Expanded cut)
-    # Title weight. Not every display family ships every cut — Mona Sans
-    # Expanded starts at Medium, so asking for "regular" silently drops back to
-    # the normal-width face; a serif title usually wants "regular".
-    font_display_weight: Literal["regular", "medium", "semibold", "bold"] = "regular"
-    font_mono: str | None = "Geist Mono"  # figures, IBAN, reference; None → `font`
-    font_dir: str | None = None  # bundled fonts dir passed to typst (repo-relative)
-    logo: str | None = None
-    logo_height: float = 12.0  # mm, as placed in the header
-    credit: bool = True  # the small "Made with quints" line under the body; false drops it
-    # Where the recipient's address prints, for posting in a window envelope:
-    # the side the window is on, and how far down the sheet the first line
-    # starts. The defaults show through every standard Swiss and DIN window
-    # (docs/guides/invoicing.md § Post it in a window envelope).
-    address_window: Literal["right", "left"] = "right"
-    address_top: float = Field(default=57.0, ge=45, le=75)  # mm from the sheet's top edge
-
-    ink: HexColor = "#1c1618"  # body copy
-    subtle: HexColor = "#655753"  # labels and secondary text
-    rule: HexColor = "#cfbdb7"  # hairlines
-    panel: HexColor = "#ede4e0"  # fill behind bounded blocks
+    if brand.font_dir and not brand.font_dir.is_dir():
+        raise ConfigError(
+            f"[brand] font_dir: {brand.font_dir} is not a directory — "
+            "the path is relative to quints.toml"
+        )
+    # Ours first so the guaranteed fallback is always resolvable; the brand's
+    # own families win on name, not on search order.
+    paths = [str(p) for p in (BUNDLED_FONTS, brand.font_dir) if p]
+    fonts = typst.Fonts(include_system_fonts=False, font_paths=paths)
+    if brand.font_dir is None and _missing(brand, fonts):
+        fonts = typst.Fonts(include_system_fonts=True, font_paths=paths)
+    if key := _missing(brand, fonts):
+        where = (
+            f"it is not in {brand.font_dir}, and machine-installed fonts are off while "
+            f"font_dir is set. Available: {', '.join(fonts.families())}"
+            if brand.font_dir
+            else "quints doesn't ship it and it is not installed on this machine. "
+            "Put its files in a folder and set [brand] font_dir"
+        )
+        raise ConfigError(f"[brand] {key}: no font family {getattr(brand, key)!r} — {where}")
+    return fonts
 
 
-def brand_context(brand: Brand, logo: str | None) -> dict[str, str | float | bool | None]:
-    """The brand tokens a template reads (`logo` is the copied file's name)."""
-    return {
-        "accent": brand.accent,
-        "font": brand.font,
-        "font_display": brand.font_display or brand.font,
-        "display_stretch": brand.font_display_stretch,
-        "display_weight": brand.font_display_weight,
-        "font_mono": brand.font_mono or brand.font,
-        "ink": brand.ink,
-        "subtle": brand.subtle,
-        "rule": brand.rule,
-        "panel": brand.panel,
-        "logo": logo,
-        "logo_height": brand.logo_height,
-        "credit": brand.credit,
-        "address_window": brand.address_window,
-        "address_top": brand.address_top,
-    }
-
-
-def fonts(brand: Brand) -> tuple[list[Path], bool]:
-    """(font search path, whether machine-installed fonts are switched off).
-
-    With them on, a variable font installed on one machine shadows the bundled
-    (or issuer-shipped) static cuts of the same family and every weight silently
-    collapses to its default instance: the same document then renders differently
-    on a colleague's machine. Only a brand that names a family neither we nor
-    the issuer ship keeps them on.
-    """
-    font_dir = brand.font_dir
-    issuer_fonts = [Path(font_dir)] if font_dir and Path(font_dir).is_dir() else []
-    # Ours first so the guaranteed fallback is always resolvable; the
-    # issuer's own families win on name, not on search order.
-    named = {brand.font, brand.font_display or brand.font, brand.font_mono or brand.font}
-    return [BUNDLED_FONTS, *issuer_fonts], bool(issuer_fonts) or named <= BUNDLED_FAMILIES
+def _place_logo(brand: Brand, work: Path) -> str | None:
+    """Copy the logo beside the template; its name there, or None without one."""
+    if brand.logo is None:
+        return None
+    if not brand.logo.is_file():
+        raise ConfigError(
+            f"[brand] logo: there is no file {brand.logo} — the path is relative to quints.toml"
+        )
+    return Path(shutil.copy(brand.logo, work / f"logo{brand.logo.suffix}")).name
 
 
 def compile_pdf(
@@ -135,23 +109,19 @@ def compile_pdf(
     """
     import typst
 
-    logo = None
-    if brand.logo and Path(brand.logo).exists():
-        logo = "logo" + Path(brand.logo).suffix
-        shutil.copy(brand.logo, work / logo)
-    data = {**context, "brand": brand_context(brand, logo)}
+    fonts = _fonts(brand)
+    look = asdict(brand) | {"logo": _place_logo(brand, work), "font_dir": None}
+    data = {**context, "brand": look}
     (work / "data.json").write_text(json.dumps(data, ensure_ascii=False, indent=2))
     shutil.copy(BRAND_TEMPLATE, work)
     main = shutil.copy(template, work)
     out.parent.mkdir(parents=True, exist_ok=True)
-    font_paths, only_bundled = fonts(brand)
     midnight = datetime(dated.year, dated.month, dated.day, tzinfo=UTC) if dated else None
     typst.compile(
         str(main),
         output=str(out),
         root=str(work),
-        font_paths=[str(p) for p in font_paths],
-        ignore_system_fonts=only_bundled,
+        font_paths=fonts,
         pdf_standards=[standard, "ua-1"],
         timestamp=int(midnight.timestamp()) if midnight else None,
     )

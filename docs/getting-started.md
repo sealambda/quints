@@ -140,7 +140,8 @@ jane-books/
 ├── commodities.bean   # currencies + their price sources
 ├── prices.bean        # FX rates (quints prices sync)
 ├── books/2026.bean    # transactions, one file per fiscal year
-├── invoicing/         # issuer, customers, brand/ and invoices/ (with --samples)
+├── invoicing/         # issuer, customers and invoices/ (with --samples)
+├── brand/             # logo and fonts of every PDF (with --samples)
 ├── quints.toml        # everything entity-specific, the VAT situation included
 ├── pyproject.toml     # so uv sync makes bean-check and fava work
 ├── AGENTS.md          # playbook for an AI coding agent
@@ -203,6 +204,9 @@ cd ..
 
 - **`invoicing/issuer.yaml`:** replace the sample identity and bank
   accounts. `AGENTS.md` lists every placeholder.
+- **`brand/wordmark.svg`:** replace the sample logo. `[brand]` in
+  `quints.toml` sets the colours and fonts
+  ([every key](reference/configuration.md#brand)).
 - **Sample activity:** delete the *sample activity* block in
   `books/2026.bean`.
 - **Chart of accounts:** add accounts as `open` directives in

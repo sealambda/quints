@@ -14,7 +14,7 @@ from typing import TypedDict, TypeVar
 from babel import Locale
 from babel.dates import format_date
 
-from .. import pdf
+from .. import config, pdf
 from . import bank, epc, facturx, qr, structured
 from . import reference as ref_mod
 from .labels import labels as get_labels
@@ -460,12 +460,14 @@ def render(
     out_path: Path,
     vat_registered: bool = True,
     reminder: Reminder | None = None,
+    cfg: config.Config | None = None,
 ) -> tuple[Path, Totals, str | None]:
     """Render to `out_path`. Returns (path, totals, qr_payload|None).
 
     ``vat_registered`` is the issuer's VAT status on the issue date (from
     quints.toml): when False, no VAT is charged or mentioned. With
     ``reminder`` the document is a payment reminder for `inv`."""
+    cfg = cfg or config.get()
     totals = check(inv, issuer, vat_registered)
     if reminder:
         totals = totals.model_copy(update={"amount_due": reminder.open})
@@ -514,14 +516,19 @@ def render(
             facturx=structured_data,
             reminder=reminder,
         )
+        layout = {
+            "credit": cfg.invoice_credit,
+            "address_window": cfg.invoice_address_window,
+            "address_top": cfg.invoice_address_top,
+        }
         # A-3 over A-2 for the one thing it adds: an embedded file, the
         # machine-readable invoice (`facturx.py`) that rides along.
         pdf.compile_pdf(
             TEMPLATE,
-            ctx,
+            {**ctx, "layout": layout},
             out_path,
             work,
-            issuer.brand,
+            cfg.brand,
             standard="a-3a",
             dated=reminder.on if reminder else inv.issue_date,
         )

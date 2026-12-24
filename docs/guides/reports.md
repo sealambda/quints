@@ -106,9 +106,10 @@ What the law asks of the annual accounts, and what the PDF does about it:
 - **The notes (Anhang).** Not included, and the PDF says so
   ([below](#what-quints-doesnt-do-here)).
 
-The PDF carries the wordmark, colours and typefaces of your invoices
-(`brand` in `invoicing/issuer.yaml`). It is PDF/A-2a, the archival format,
-and PDF/UA-1, so it stays readable for the ten years you keep it
+The PDF carries the logo, colours and typefaces of your invoices
+([`[brand]`](../reference/configuration.md#brand) in `quints.toml`). It is
+PDF/A-2a, the archival format, and PDF/UA-1, so it stays readable for the ten
+years you keep it
 ([Close the year](year-end.md#keep-the-books-for-ten-years)).
 
 ![The Bilanz page of the generated statements PDF, grouped by KMU

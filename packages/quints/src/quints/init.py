@@ -667,8 +667,8 @@ _SAMPLE_EUR_BIC = "COBADEFFXXX"  # Commerzbank — BLZ 37040044, as above
 _SAMPLE_EUR_BANK = "Commerzbank AG, Köln"
 _SAMPLE_CUSTOMER_VAT_ID = "IE1234567T"  # checksum-valid fake — the customers stay demo
 
-# Sealambda wordmark, outlined (paths, no live <text>), scaffolded next to the
-# issuer config so the sample invoice carries a real logo.
+# Sealambda wordmark, outlined (paths, no live <text>), scaffolded so the sample
+# documents carry a real logo.
 _WORDMARK_SVG = (Path(__file__).parent / "init_assets" / "wordmark.svg").read_text()
 
 
@@ -732,12 +732,6 @@ def _issuer_yaml(answers: Answers) -> str:
             "    # optional and lets the payer sanity-check the BIC.",
             f"    bic: {_SAMPLE_EUR_BIC}",
             f"    bank_name: {_SAMPLE_EUR_BANK}",
-            "# Typography and palette default to the bundled Sealambda brand — Geist,",
-            "# Newsreader and Geist Mono with the Tyrian palette (`quints schema` lists",
-            "# every token). The logo is the one asset opted into by path.",
-            "brand:",
-            "  logo: invoicing/brand/wordmark.svg",
-            "  logo_height: 9 # mm",
             "",
         ]
     )
@@ -936,6 +930,7 @@ def _quints_toml(answers: Answers) -> str:
         "",
         "[report]",
         f'language = "{answers.report_language}"  # or "de", "fr", "it"; --lang overrides',
+        *_brand_section(answers),
         "",
         "# Year-end close (`quints close check` / `quints close depreciation`).",
         "# Depreciation rates and methods live on the fixed-asset accounts in",
@@ -950,6 +945,22 @@ def _quints_toml(answers: Answers) -> str:
         lines.append("")
         lines.append(_import_section(importer, answers))
     return "\n".join(lines).rstrip("\n") + "\n"
+
+
+def _brand_section(answers: Answers) -> list[str]:
+    """``[brand]`` — the samples ship a logo; the defaults need no section."""
+    if not answers.include_samples:
+        return []
+    return [
+        "",
+        "# The look of every PDF: invoices, statements, vouchers. Colours and fonts",
+        "# default to the bundled Sealambda brand; the logo is opted into by path,",
+        "# relative to this file. Every key:",
+        f"# {config.DOCS_URL}/reference/configuration/#brand",
+        "[brand]",
+        'logo = "brand/wordmark.svg"',
+        "logo_height = 9   # mm",
+    ]
 
 
 def _saldo_account_lines(answers: Answers, cfg: config.Config) -> list[str]:
@@ -1211,11 +1222,13 @@ def _agents_sample_section(answers: Answers) -> str:
         "The scaffold seeded a demo quarter so every command has data. Before",
         "booking real activity:",
         "",
-        "- [ ] `invoicing/issuer.yaml` — the identity is Sealambda's (name, VAT ID,",
-        "      logo) and the bank accounts are the standard documentation IBANs,",
-        "      valid but nobody's. Replace all of it with your own — invoices ask",
-        "      to be paid into whatever is in this file — and swap or delete",
-        "      `invoicing/brand/wordmark.svg`.",
+        "- [ ] `invoicing/issuer.yaml` — the identity is Sealambda's (name, VAT ID)",
+        "      and the bank accounts are the standard documentation IBANs, valid but",
+        "      nobody's. Replace all of it with your own — invoices ask to be paid",
+        "      into whatever is in this file.",
+        "- [ ] `brand/wordmark.svg` — Sealambda's logo. Replace it with yours, or",
+        "      delete it and the `logo` line under `[brand]` in `quints.toml`: a",
+        "      logo that is named but missing stops every PDF.",
         "- [ ] `invoicing/customers.yaml` — replace the demo customers (acme, globex).",
         f"- [ ] `invoicing/invoices/acme-{year}-07.yaml` and `globex-{year}-08.yaml` beside",
         "      it — delete the demo invoices.",
@@ -1291,8 +1304,9 @@ git remote private.
   `documents/<Account/Tree>/YYYY-MM-DD.payee.description.pdf`. Committed:
   the ledger links to these files (`fava.plugins.link_documents`).
 - `invoicing/` — issuer identity (`issuer.yaml`), customer registry
-  (`customers.yaml`), logo and fonts in `brand/`, one YAML per issued
-  invoice in `invoices/`.
+  (`customers.yaml`), one YAML per issued invoice in `invoices/`.
+- `brand/` — logo and fonts. `[brand]` in `quints.toml` names them, and sets
+  the colours and typefaces of every PDF: invoices, statements, vouchers.
 
 {_agents_vat_section(answers)}
 ## Extending the chart of accounts (the part that needs judgement)
@@ -1592,7 +1606,7 @@ def plan(answers: Answers) -> list[ScaffoldFile]:
         # quarter — so `quints invoice` is testable out of the box.
         invoicing = [
             ScaffoldFile(Path("invoicing/issuer.yaml"), _issuer_yaml(answers)),
-            ScaffoldFile(Path("invoicing/brand/wordmark.svg"), _WORDMARK_SVG),
+            ScaffoldFile(Path("brand/wordmark.svg"), _WORDMARK_SVG),
             ScaffoldFile(Path("invoicing/customers.yaml"), _customers_yaml(answers)),
             ScaffoldFile(
                 Path(f"invoicing/invoices/acme-{year}-07.yaml"), _invoice_acme_yaml(answers)

@@ -26,7 +26,7 @@ from pathlib import Path
 from beancount.core import convert, data
 from beancount.core import prices as bc_prices
 
-from . import config, diagnostics, ledger
+from . import config, diagnostics, ledger, pdf
 
 TAG = "replacement-voucher"
 PROOF = "payment_proof"  # metadata: what evidences the payment (a statement and its line)
@@ -193,13 +193,12 @@ def render(
     """The voucher as a one-page PDF in ``lang``, dated ``on``.
 
     Same pipeline as the statements (:mod:`quints.pdf`), with the identity
-    and brand of the issuer beside the ledger, else the entity name alone.
+    of the issuer beside the ledger, else the entity name alone.
     """
     # Imported here: the loader plugin imports this module on every load of the
     # books, and must not pay for pydantic.
     from babel.dates import format_date
 
-    from . import pdf
     from .invoice.model import issuer_beside, money
 
     issuer = issuer_beside(ledger_path)
@@ -227,10 +226,9 @@ def render(
             "payment_proof": payment_proof,
         },
     }
-    brand = issuer.brand if issuer else pdf.Brand()
     # Dated `on`: the same voucher renders to the same bytes.
     with tempfile.TemporaryDirectory(prefix="quints-voucher-") as work:
-        return pdf.compile_pdf(TEMPLATE, ctx, out, Path(work), brand, dated=on)
+        return pdf.compile_pdf(TEMPLATE, ctx, out, Path(work), cfg.brand, dated=on)
 
 
 def issue(

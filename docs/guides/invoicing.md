@@ -40,12 +40,12 @@ items:
 locale: de_CH
 ```
 
-- **Issuer:** name, address, VAT ID, bank accounts and logo live once in
+- **Issuer:** name, address, VAT ID and bank accounts live once in
   `invoicing/issuer.yaml`.
 - **Customers:** repeat customers go in `invoicing/customers.yaml` and are
   referenced by key (`customer: acme`).
 - **Files:** invoices go in `invoicing/invoices/`, the logo and any fonts in
-  `invoicing/brand/`.
+  `brand/`.
 - **`locale`:** the language, and the number and date formats. German,
   French, Italian, English and Spanish are supported (`de_CH`, `fr_CH`,
   `it_CH`, `en_GB`, `es_ES`, …). Any other language is refused at load.
@@ -325,46 +325,40 @@ which carries the invoice number.
 
 ## Branding
 
-The PDF's typography and palette come from the `brand` block in
-`issuer.yaml`:
+The logo, colours and fonts are set once in `quints.toml`, for the invoice
+and every other PDF:
 
-```yaml
-brand:
-  font: Geist              # body copy
-  font_display: Newsreader # the title
-  font_mono: Geist Mono    # every figure, IBAN and reference
-  font_dir: invoicing/brand/fonts # optional — ship your own families
-  accent: "#6b1f4a"        # title, amount due, leading rules
-  logo: invoicing/brand/wordmark.svg
-  logo_height: 9           # mm
-  credit: true             # "Made with quints" line under the body
+```toml
+[brand]
+logo = "brand/wordmark.svg"    # relative to quints.toml
+logo_height = 9                # mm
+accent = "#6b1f4a"             # title, amount due, leading rules
+font = "Geist"                 # body copy
+font_display = "Newsreader"    # the title
+font_mono = "Geist Mono"       # every figure, IBAN and reference
 ```
 
-- **Defaults:** the three fonts, the accent and `credit` above. The
-  families ship with quints, so an issuer that configures nothing renders
-  identically on every machine. `logo` and `font_dir` have no default;
-  `logo_height` defaults to 12.
-- **`font_mono`** keeps amount columns aligned on the digit. Any monospace
-  works, or a face with tabular figures.
-- **`font_dir`** uses families of your own and switches machine-installed
-  fonts off, so a locally installed font cannot change how the invoice
-  renders elsewhere.
-- **`credit: false`** drops the "Made with quints" line.
+Every key is optional. The colour and the fonts above are the defaults; there
+is no default logo. The full list, and how to use fonts of your own, is in
+[`[brand]`](../reference/configuration.md#brand).
 
-The full token list (ink, subtle, rule, panel, display weight and stretch)
-is in the
-[issuer schema](https://sealambda.github.io/quints/schema/issuer.schema.json).
+The "Made with quints" line under the body belongs to the invoice alone:
+
+```toml
+[invoice]
+credit = false                 # drop it
+```
 
 ## Post it in a window envelope
 
 Printed on A4 and folded with the address outside, the invoice shows the
 recipient's address through the window of a standard envelope. Set the
-window's side in the `brand` block of `issuer.yaml`:
+window's side in `quints.toml`:
 
-```yaml
-brand:
-  address_window: right # or left
-  address_top: 57       # mm from the sheet's top edge to the first address line
+```toml
+[invoice]
+address_window = "right" # or "left"
+address_top = 57         # mm from the sheet's top edge to the first address line
 ```
 
 Both values are the defaults. quints starts the address 132 mm from the
@@ -395,7 +389,7 @@ German[^window-din] standard ones.
 1. Pick your envelope's row. If your addresses run longer than it fits, or
    the envelope isn't listed, set `address_top`: the first line must start
    inside the visible range and the last one end inside it. With Swiss C5
-   envelopes only, `address_top: 53` fits seven lines.
+   envelopes only, `address_top = 53` fits seven lines.
 2. Print one invoice, fold it, and push the sheet into each corner of the
    envelope in turn. The whole address stays in the window every time, and
    nothing else does.

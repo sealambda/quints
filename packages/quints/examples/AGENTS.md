@@ -45,8 +45,9 @@ git remote private.
   `documents/<Account/Tree>/YYYY-MM-DD.payee.description.pdf`. Committed:
   the ledger links to these files (`fava.plugins.link_documents`).
 - `invoicing/` — issuer identity (`issuer.yaml`), customer registry
-  (`customers.yaml`), logo and fonts in `brand/`, one YAML per issued
-  invoice in `invoices/`.
+  (`customers.yaml`), one YAML per issued invoice in `invoices/`.
+- `brand/` — logo and fonts. `[brand]` in `quints.toml` names them, and sets
+  the colours and typefaces of every PDF: invoices, statements, vouchers.
 
 ## VAT status — read before booking
 
@@ -219,11 +220,13 @@ Whether VAT applies at all is `quints vat liability`'s call, not a guess.
 The scaffold seeded a demo quarter so every command has data. Before
 booking real activity:
 
-- [ ] `invoicing/issuer.yaml` — the identity is Sealambda's (name, VAT ID,
-      logo) and the bank accounts are the standard documentation IBANs,
-      valid but nobody's. Replace all of it with your own — invoices ask
-      to be paid into whatever is in this file — and swap or delete
-      `invoicing/brand/wordmark.svg`.
+- [ ] `invoicing/issuer.yaml` — the identity is Sealambda's (name, VAT ID)
+      and the bank accounts are the standard documentation IBANs, valid but
+      nobody's. Replace all of it with your own — invoices ask to be paid
+      into whatever is in this file.
+- [ ] `brand/wordmark.svg` — Sealambda's logo. Replace it with yours, or
+      delete it and the `logo` line under `[brand]` in `quints.toml`: a
+      logo that is named but missing stops every PDF.
 - [ ] `invoicing/customers.yaml` — replace the demo customers (acme, globex).
 - [ ] `invoicing/invoices/acme-2026-07.yaml` and `globex-2026-08.yaml` beside
       it — delete the demo invoices.

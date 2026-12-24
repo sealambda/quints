@@ -295,16 +295,18 @@ def test_sample_invoices_render_and_reconcile(tmp_path: Path):
     # entity the books are scaffolded for (the checklist says to replace it).
     assert issuer.name == "Sealambda GmbH"
     # The scaffolded wordmark must resolve regardless of the test's cwd.
-    assert issuer.brand.logo is not None and Path(issuer.brand.logo).exists()
+    cfg = config.load(tmp_path / "quints.toml")
+    wordmark = tmp_path / "brand" / "wordmark.svg"
+    assert cfg.brand.logo == wordmark and wordmark.exists()
 
     domestic = im.load_invoice(tmp_path / "invoicing/invoices/acme-2026-07.yaml", registry)
-    _path, totals, payload = ir.render(domestic, issuer, tmp_path / "acme.pdf")
+    _path, totals, payload = ir.render(domestic, issuer, tmp_path / "acme.pdf", cfg=cfg)
     assert payload is not None and payload.splitlines()[0] == "SPC"  # QR part present
     cc = iv.cross_check(main, domestic, totals)
     assert cc.found and cc.ok and cc.date_ok
 
     export = im.load_invoice(tmp_path / "invoicing/invoices/globex-2026-08.yaml", registry)
-    _path, totals, payload = ir.render(export, issuer, tmp_path / "globex.pdf")
+    _path, totals, payload = ir.render(export, issuer, tmp_path / "globex.pdf", cfg=cfg)
     assert payload is not None and payload.splitlines()[0] == "BCD"  # EPC QR, not a QR-bill
     cc = iv.cross_check(main, export, totals)
     assert cc.found and cc.ok and cc.date_ok
@@ -418,6 +420,7 @@ def test_cli_scaffold_to_invoice_end_to_end(tmp_path: Path, monkeypatch: pytest.
     for rel in (
         "invoicing/issuer.yaml",
         "invoicing/customers.yaml",
+        "brand/wordmark.svg",
         "invoicing/invoices/acme-2026-07.yaml",
         "invoicing/invoices/globex-2026-08.yaml",
     ):

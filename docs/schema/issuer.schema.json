@@ -82,140 +82,9 @@
       },
       "title": "BankAccount",
       "type": "object"
-    },
-    "Brand": {
-      "description": "Typography and colour tokens the template renders with.\n\nThe defaults are Sealambda's brand \u2014 the Tyrian palette and the three OFL\nfamilies bundled with the package (Geist body, Newsreader title, Geist\nMono figures), so an unconfigured issuer still gets a designed invoice\nwith fixed-width, digit-aligned amounts. An issuer with their own palette\nand families overrides them all.",
-      "properties": {
-        "accent": {
-          "default": "#6b1f4a",
-          "pattern": "^#([0-9A-Fa-f]{3,4}|[0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$",
-          "title": "Accent",
-          "type": "string"
-        },
-        "font": {
-          "default": "Geist",
-          "title": "Font",
-          "type": "string"
-        },
-        "font_display": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": "Newsreader",
-          "title": "Font Display"
-        },
-        "font_display_stretch": {
-          "default": 100,
-          "title": "Font Display Stretch",
-          "type": "integer"
-        },
-        "font_display_weight": {
-          "default": "regular",
-          "enum": [
-            "regular",
-            "medium",
-            "semibold",
-            "bold"
-          ],
-          "title": "Font Display Weight",
-          "type": "string"
-        },
-        "font_mono": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": "Geist Mono",
-          "title": "Font Mono"
-        },
-        "font_dir": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Font Dir"
-        },
-        "logo": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Logo"
-        },
-        "logo_height": {
-          "default": 12.0,
-          "title": "Logo Height",
-          "type": "number"
-        },
-        "credit": {
-          "default": true,
-          "title": "Credit",
-          "type": "boolean"
-        },
-        "address_window": {
-          "default": "right",
-          "enum": [
-            "right",
-            "left"
-          ],
-          "title": "Address Window",
-          "type": "string"
-        },
-        "address_top": {
-          "default": 57.0,
-          "maximum": 75,
-          "minimum": 45,
-          "title": "Address Top",
-          "type": "number"
-        },
-        "ink": {
-          "default": "#1c1618",
-          "pattern": "^#([0-9A-Fa-f]{3,4}|[0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$",
-          "title": "Ink",
-          "type": "string"
-        },
-        "subtle": {
-          "default": "#655753",
-          "pattern": "^#([0-9A-Fa-f]{3,4}|[0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$",
-          "title": "Subtle",
-          "type": "string"
-        },
-        "rule": {
-          "default": "#cfbdb7",
-          "pattern": "^#([0-9A-Fa-f]{3,4}|[0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$",
-          "title": "Rule",
-          "type": "string"
-        },
-        "panel": {
-          "default": "#ede4e0",
-          "pattern": "^#([0-9A-Fa-f]{3,4}|[0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$",
-          "title": "Panel",
-          "type": "string"
-        }
-      },
-      "title": "Brand",
-      "type": "object"
     }
   },
+  "additionalProperties": false,
   "properties": {
     "name": {
       "title": "Name",
@@ -276,9 +145,6 @@
       },
       "title": "Bank",
       "type": "object"
-    },
-    "brand": {
-      "$ref": "#/$defs/Brand"
     }
   },
   "required": [

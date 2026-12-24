@@ -45,9 +45,3 @@ bank:
     # optional and lets the payer sanity-check the BIC.
     bic: COBADEFFXXX
     bank_name: Commerzbank AG, Köln
-# Typography and palette default to the bundled Sealambda brand — Geist,
-# Newsreader and Geist Mono with the Tyrian palette (`quints schema` lists
-# every token). The logo is the one asset opted into by path.
-brand:
-  logo: invoicing/brand/wordmark.svg
-  logo_height: 9 # mm
