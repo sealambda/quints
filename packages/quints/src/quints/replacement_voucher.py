@@ -16,11 +16,9 @@ from __future__ import annotations
 
 import json
 import re
-import shutil
 import tempfile
 from collections import Counter
 from dataclasses import dataclass
-from datetime import UTC, datetime
 from datetime import date as Date
 from decimal import Decimal
 from pathlib import Path
@@ -194,69 +192,45 @@ def render(
 ) -> Path:
     """The voucher as a one-page PDF in ``lang``, dated ``on``.
 
-    Same pipeline as the statements: context → ``data.json`` → ``typst.compile``
-    (PDF/A-2a + PDF/UA-1), with the identity and brand of the issuer beside
-    the ledger, else the entity name alone.
+    Same pipeline as the statements (:mod:`quints.pdf`), with the identity
+    and brand of the issuer beside the ledger, else the entity name alone.
     """
     # Imported here: the loader plugin imports this module on every load of the
-    # books, and must not pay for Typst and pydantic.
-    import typst
+    # books, and must not pay for pydantic.
     from babel.dates import format_date
 
-    from .invoice.model import Brand, issuer_beside, money
-    from .invoice.render import brand_context, fonts
+    from . import pdf
+    from .invoice.model import issuer_beside, money
 
     issuer = issuer_beside(ledger_path)
-    brand = issuer.brand if issuer else Brand()
     labels, locale, txn = LABELS[lang], f"{lang}_CH", voucher.txn
     name = issuer.name if issuer else cfg.entity_name
-    work = Path(tempfile.mkdtemp(prefix="quints-voucher-"))
-    try:
-        logo = None
-        if brand.logo and Path(brand.logo).exists():
-            logo = "logo" + Path(brand.logo).suffix
-            shutil.copy(brand.logo, work / logo)
-        ctx = {
-            "lang": lang,
-            "labels": labels,
-            "document": {"title": f"{labels['title']} {voucher.number} · {name}"},
-            "issuer": {
-                "name": name,
-                "address": issuer.address if issuer else [],
-                "vat_id": issuer.vat_id if issuer else None,
-            },
-            "brand": brand_context(brand, logo),
-            "voucher": {
-                "reference": voucher.number,
-                "created": format_date(on, format="medium", locale=locale),
-                "date": format_date(txn.date, format="medium", locale=locale),
-                "merchant": txn.payee or txn.narration,
-                "amount": money(voucher.amount, locale),
-                "currency": voucher.currency,
-                "claimant": claimant,
-                "purpose": purpose,
-                "reason": reason,
-                "payment_proof": payment_proof,
-            },
-        }
-        (work / "data.json").write_text(json.dumps(ctx, ensure_ascii=False, indent=2))
-        shutil.copy(TEMPLATE, work / TEMPLATE.name)
-        out.parent.mkdir(parents=True, exist_ok=True)
-        font_paths, only_bundled = fonts(brand)
-        # Archival like the statements, and dated `on` like the invoice: the
-        # same voucher renders to the same bytes (see `invoice.render._compile`).
-        typst.compile(
-            str(work / TEMPLATE.name),
-            output=str(out),
-            root=str(work),
-            font_paths=[str(p) for p in font_paths],
-            ignore_system_fonts=only_bundled,
-            pdf_standards=["a-2a", "ua-1"],
-            timestamp=int(datetime(on.year, on.month, on.day, tzinfo=UTC).timestamp()),
-        )
-        return out
-    finally:
-        shutil.rmtree(work, ignore_errors=True)
+    ctx = {
+        "lang": lang,
+        "labels": labels,
+        "document": {"title": f"{labels['title']} {voucher.number} · {name}"},
+        "issuer": {
+            "name": name,
+            "address": issuer.address if issuer else [],
+            "vat_id": issuer.vat_id if issuer else None,
+        },
+        "voucher": {
+            "reference": voucher.number,
+            "created": format_date(on, format="medium", locale=locale),
+            "date": format_date(txn.date, format="medium", locale=locale),
+            "merchant": txn.payee or txn.narration,
+            "amount": money(voucher.amount, locale),
+            "currency": voucher.currency,
+            "claimant": claimant,
+            "purpose": purpose,
+            "reason": reason,
+            "payment_proof": payment_proof,
+        },
+    }
+    brand = issuer.brand if issuer else pdf.Brand()
+    # Dated `on`: the same voucher renders to the same bytes.
+    with tempfile.TemporaryDirectory(prefix="quints-voucher-") as work:
+        return pdf.compile_pdf(TEMPLATE, ctx, out, Path(work), brand, dated=on)
 
 
 def issue(

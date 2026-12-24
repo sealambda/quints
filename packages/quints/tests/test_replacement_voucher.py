@@ -3,6 +3,8 @@
 German, French and Italian, the ledger tagged and linked, input VAT refused."""
 
 import json
+import subprocess
+import sys
 from dataclasses import replace
 from decimal import Decimal
 from pathlib import Path
@@ -113,6 +115,16 @@ def test_plugin_takes_the_input_vat_account_of_the_books():
     )
     _, errors, _ = loader.load_string(ledger)
     assert [type(e).__name__ for e in errors] == ["VoucherInputVatError"]
+
+
+def test_plugin_loads_without_the_pdf_stack():
+    # It runs on every load of the books, in a fresh process: bean-check, Fava, an editor.
+    code = (
+        "import sys, quints.plugins.replacement_voucher;"
+        "print(*{'typst', 'pydantic'} & {*sys.modules})"
+    )
+    run = subprocess.run([sys.executable, "-c", code], check=True, capture_output=True, text=True)  # noqa: S603 — fixed argv
+    assert run.stdout.strip() == ""
 
 
 # ── quints check: warnings ───────────────────────────────────────────────────

@@ -49,8 +49,8 @@ empty: keep it empty. Never run `make typebaseline` to bury an error.
 
 `quints` has four layers, top to bottom: entrypoints (`cli`, `fava`, `lsp`,
 `plugins`), orchestration, domain, foundation (`config`, `ledger`, `ui`,
-`diagnostics`). `[tool.importlinter]` in the root `pyproject.toml` is the one
-list of which module is in which layer: read it there.
+`diagnostics`, `pdf`). `[tool.importlinter]` in the root `pyproject.toml` is
+the one list of which module is in which layer: read it there.
 
 A module may only import from layers below its own, and every new module must
 be added to a layer (the contract is exhaustive — `lint-imports` fails until

@@ -32,6 +32,7 @@ from pydantic import (
 )
 
 from .. import ledger
+from ..pdf import Brand
 from . import bank
 
 
@@ -706,51 +707,6 @@ class BankAccount(BaseModel):
     @classmethod
     def _check_bic(cls, v: str | None) -> str | None:
         return bank.clean_bic(v) if v and v.strip() else None
-
-
-# Every hex form Typst's `rgb()` takes: RGB, RGBA, RRGGBB, RRGGBBAA. `accent`
-# used to be a bare `str` handed straight to `rgb()`, so anything shorthand that
-# rendered before still loads; only strings Typst would have rejected anyway are
-# caught here, and now at config-load time instead of mid-render.
-HexColor = Annotated[
-    str, StringConstraints(pattern=r"^#([0-9A-Fa-f]{3,4}|[0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$")
-]
-
-
-class Brand(BaseModel):
-    """Typography and colour tokens the template renders with.
-
-    The defaults are Sealambda's brand — the Tyrian palette and the three OFL
-    families bundled with the package (Geist body, Newsreader title, Geist
-    Mono figures), so an unconfigured issuer still gets a designed invoice
-    with fixed-width, digit-aligned amounts. An issuer with their own palette
-    and families overrides them all.
-    """
-
-    accent: HexColor = "#6b1f4a"  # title, amount due, leading rules
-    font: str = "Geist"
-    font_display: str | None = "Newsreader"  # title/wordmark family; None → `font`
-    font_display_stretch: int = 100  # CSS-style font-stretch % (125 → Expanded cut)
-    # Title weight. Not every display family ships every cut — Mona Sans
-    # Expanded starts at Medium, so asking for "regular" silently drops back to
-    # the normal-width face; a serif title usually wants "regular".
-    font_display_weight: Literal["regular", "medium", "semibold", "bold"] = "regular"
-    font_mono: str | None = "Geist Mono"  # figures, IBAN, reference; None → `font`
-    font_dir: str | None = None  # bundled fonts dir passed to typst (repo-relative)
-    logo: str | None = None
-    logo_height: float = 12.0  # mm, as placed in the header
-    credit: bool = True  # the small "Made with quints" line under the body; false drops it
-    # Where the recipient's address prints, for posting in a window envelope:
-    # the side the window is on, and how far down the sheet the first line
-    # starts. The defaults show through every standard Swiss and DIN window
-    # (docs/guides/invoicing.md § Post it in a window envelope).
-    address_window: Literal["right", "left"] = "right"
-    address_top: float = Field(default=57.0, ge=45, le=75)  # mm from the sheet's top edge
-
-    ink: HexColor = "#1c1618"  # body copy
-    subtle: HexColor = "#655753"  # labels and secondary text
-    rule: HexColor = "#cfbdb7"  # hairlines
-    panel: HexColor = "#ede4e0"  # fill behind bounded blocks
 
 
 class Issuer(BaseModel):

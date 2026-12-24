@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Validate the sample invoices, statements and a replacement voucher against
 # the standards they claim (invoices PDF/A-3a, statements and voucher PDF/A-2a,
-# all PDF/UA-1; see invoice/render.py `_compile`) with veraPDF, the
+# all PDF/UA-1; see `compile_pdf` in quints/pdf.py) with veraPDF, the
 # reference validator. Typst accepting the export is not proof of conformance.
 # Entry point: `make pdfcheck`; CI runs it on every PR.
 #

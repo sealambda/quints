@@ -170,8 +170,9 @@ def test_statements_wear_the_issuer_brand(tmp_path: Path, monkeypatch: pytest.Mo
     )
     seen: dict[str, object] = {}
 
-    def spy(_main: str, **kwargs: object) -> None:
-        seen.update(kwargs)
+    def spy(main: str, **kwargs: object) -> None:
+        data = json.loads(Path(main).with_name("data.json").read_text())
+        seen.update(kwargs, accent=data["brand"]["accent"])
 
     monkeypatch.setattr(typst, "compile", spy)
     report_pdf.render_pdf(
@@ -179,9 +180,9 @@ def test_statements_wear_the_issuer_brand(tmp_path: Path, monkeypatch: pytest.Mo
     )
     assert seen["ignore_system_fonts"] is True
     assert seen["pdf_standards"] == ["a-2a", "ua-1"]
+    assert seen["accent"] == "#224466"
 
     ctx = report_pdf.build_context(bilanz, erfolg, "de", load_issuer(issuer), cfg=CFG)
-    assert ctx["brand"]["accent"] == "#224466"  # pyright: ignore[reportIndexIssue]
     assert "per 30.06.2026 · Art. 959a OR" in ctx["bilanz"]["subtitle"]  # pyright: ignore[reportIndexIssue]
     english = report_pdf.build_context(bilanz, erfolg, "en", cfg=CFG)
     assert "Art. 959a CO" in english["bilanz"]["subtitle"]  # pyright: ignore[reportIndexIssue]

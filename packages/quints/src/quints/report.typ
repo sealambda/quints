@@ -2,25 +2,12 @@
 // One page per statement: Bilanz, then Erfolgsrechnung. Each amount column is
 // headed by its year; a second one carries the prior year (Art. 958d Abs. 2 OR).
 //
-// Same brand tokens and families as the invoice (see invoice/template.typ):
-// accent leads (title, section heads, the rules above totals), mono carries
-// account codes and amounts, small tracked capitals carry every label.
-#let d = json("data.json")
-#let accent = rgb(d.brand.accent)
-#let ink = rgb(d.brand.ink)
-#let subtle = rgb(d.brand.subtle)
-#let rule = rgb(d.brand.rule)
-#let body = (d.brand.font, "Liberation Sans", "Arial")
-#let display = (d.brand.font_display, d.brand.font, "Liberation Sans", "Arial")
-#let mono = (d.brand.font_mono, d.brand.font, "Liberation Mono", "Courier New")
+// Tokens, families, labels and header come from brand.typ: accent leads (title,
+// section heads, the rules above totals), mono carries account codes and amounts.
+#import "brand.typ": *
 #let prior = d.columns.len() > 1
 #let margin-top = 16mm
 
-#let disp(it, size: 10pt, fill: ink) = text(
-  font: display, size: size, weight: d.brand.display_weight, fill: fill,
-  ..(if d.brand.display_stretch != 100 { (stretch: d.brand.display_stretch * 1%) } else { (:) }),
-)[#it]
-#let label(it, fill: subtle) = text(size: 7pt, weight: "medium", tracking: 0.1em, fill: fill)[#upper(it)]
 // Amounts: tabular, on the digit, with a true minus sign.
 #let fig(a, weight: "regular", fill: ink, size: 9.5pt) = text(
   font: mono, size: size, weight: weight, fill: fill, number-width: "tabular",
@@ -40,30 +27,6 @@
 // A text box ends at the baseline: the gap below clears the title's descenders.
 #show heading.where(level: 1): it => block(below: 4.5mm, disp(it.body, size: 25pt, fill: accent))
 
-// ── Header: wordmark left, issuer identity right — as on the invoice ──
-#let header = {
-  grid(columns: (1fr, auto), column-gutter: 10mm,
-    align(left + top,
-      if d.brand.logo != none {
-        image(d.brand.logo, height: d.brand.logo_height * 1mm, alt: d.issuer.name)
-      } else {
-        disp(d.issuer.name, size: 17pt)
-      }
-    ),
-    // Without an issuer file the name on the left is all there is to print.
-    align(right + top, if d.issuer.address.len() > 0 [
-      #set text(size: 7.5pt, fill: subtle)
-      #set par(leading: 0.55em)
-      #text(fill: ink, weight: "medium")[#d.issuer.name] \
-      #d.issuer.address.join(linebreak())
-      #if d.issuer.vat_id not in (none, "") [ \ #d.issuer.vat_id ]
-    ]),
-  )
-  v(4mm)
-  line(length: 100%, stroke: 0.5pt + rule)
-  v(7mm)
-}
-
 // What a line is, from the flags report_pdf.py sets: a section head carries
 // no figure in either year, a subtotal is bold, a total also takes a rule.
 #let kind(l) = if l.rule { "total" } else if l.bold and l.amount == "" and l.prior == "" {
@@ -72,6 +35,9 @@
 
 #let statement(s, before: none) = {
   header
+  v(4mm)
+  line(length: 100%, stroke: 0.5pt + rule)
+  v(7mm)
   before
   heading(level: 1, s.title)
   text(size: 8.5pt, fill: subtle, number-width: "tabular")[#s.subtitle]

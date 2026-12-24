@@ -146,7 +146,7 @@ import-linter. A module may only import from layers below its own:
 1. entrypoints: `cli`, `fava`, `lsp`, `plugins`
 2. orchestration: what a command does, e.g. `settlement`, `importing`, `closing`
 3. domain: the rules, e.g. `mwst`, `kmu`, `invoice`
-4. foundation: `config`, `ledger`, `ui`, `diagnostics`
+4. foundation: `config`, `ledger`, `ui`, `diagnostics`, `pdf`
 
 `[tool.importlinter]` in the root `pyproject.toml` lists every module's layer.
 It is the only full list, so it can't go stale.
