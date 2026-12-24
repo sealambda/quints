@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32" role="img" aria-label="Sealambda">
+<rect width="32" height="32" rx="4" fill="#2C0C10"/>
+<path fill="#B5969A" d="M12 8C12 4.68629 14.6863 2 18 2H30V14H18C14.6863 14 12 11.3137 12 8Z"/>
+<path fill="#FAF8F6" d="M2 18H14C17.3137 18 20 20.6863 20 24C20 27.3137 17.3137 30 14 30H2V18Z"/>
+<path fill="#E85D65" d="M24 18C27.3137 18 30 20.6863 30 24C30 27.3137 27.3137 30 24 30V18Z"/>
+</svg>

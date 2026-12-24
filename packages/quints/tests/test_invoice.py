@@ -808,9 +808,9 @@ def _render_with(brand: config.Brand, out: Path) -> bytes:
 
 def test_render_embeds_bundled_font(tmp_path: Path):
     # A cut the default brand never uses: it is embedded because it was asked for.
-    assert b"NewsreaderRoman-SemiBold" not in _render_with(config.Brand(), tmp_path / "a.pdf")
+    assert b"BricolageGrotesque-SemiBold" not in _render_with(config.Brand(), tmp_path / "a.pdf")
     title = config.Brand(font_display_weight="semibold")
-    assert b"NewsreaderRoman-SemiBold" in _render_with(title, tmp_path / "b.pdf")
+    assert b"BricolageGrotesque-SemiBold" in _render_with(title, tmp_path / "b.pdf")
 
 
 def test_bundled_fallback_font_is_always_on_the_search_path(tmp_path: Path):
@@ -852,7 +852,7 @@ def test_machine_fonts_are_off_unless_the_brand_needs_one(
             assert font_paths[0] == str(pdf.BUNDLED_FONTS)
 
         def families(self) -> list[str]:
-            return ["Geist", "Geist Mono", "Newsreader", *(["Mona Sans"] if self.system else [])]
+            return ["Bricolage Grotesque", "Geist Mono", *(["Mona Sans"] if self.system else [])]
 
     seen: list[bool] = []
 
@@ -865,7 +865,7 @@ def test_machine_fonts_are_off_unless_the_brand_needs_one(
     out = tmp_path / "x.pdf"
     for brand in (
         config.Brand(),
-        config.Brand(font="geist"),  # Typst ignores the case, so quints does
+        config.Brand(font="bricolage grotesque"),  # Typst ignores the case, so quints does
         config.Brand(font_dir=tmp_path),
         config.Brand(font="Mona Sans"),
     ):

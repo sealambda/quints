@@ -15,7 +15,7 @@
 #set page(paper: "a4", margin: (x: 20mm, top: 16mm, bottom: 24mm))
 #set text(font: body, size: 9.5pt, fill: ink, lang: d.lang, region: "CH")
 #set par(justify: false, leading: 0.65em)
-#show heading.where(level: 1): it => block(below: 5mm, disp(it.body, size: 25pt))
+#show heading.where(level: 1): it => block(below: 5mm, fit(it.body.text))
 
 #header
 #v(4mm)

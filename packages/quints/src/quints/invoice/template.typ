@@ -51,8 +51,10 @@
   footer: context if not (qrbill and here().page() == counter(page).final().first()) { credit },
 )
 #set text(font: body, size: 9.5pt, fill: ink, lang: d.lang, region: d.region)
+#let window-left = d.layout.address_window == "left"
+#let title-width = if window-left { 70mm } else { 78mm } // see "Title + meta"
 #set par(justify: false, leading: 0.65em)
-#show heading.where(level: 1): it => disp(it.body, size: 25pt)
+#show heading.where(level: 1): it => fit(it.body.text, width: title-width)
 #show heading: set block(above: 0pt, below: 6mm)
 
 #header
@@ -67,7 +69,6 @@
 // DL and C4, Swiss (100 × 45 mm, either side) and DIN 680 (90 × 45 mm, left).
 // The zones are worked out in docs/guides/invoicing.md § Post it in a window
 // envelope.
-#let window-left = d.layout.address_window == "left"
 #let address-top = d.layout.address_top * 1mm
 #let recipient = block(width: 58mm)[
   #set par(leading: 0.6em)
@@ -85,7 +86,7 @@
 // next to the address. A left window (20 mm in, 100 mm wide) can show up to
 // 120 mm; a right one (12 mm in on C5 and C5/6) down to 98 mm.
 #v(3mm)
-#pad(left: if window-left { 100mm } else { 0mm }, block(width: if window-left { 70mm } else { 78mm })[
+#pad(left: if window-left { 100mm } else { 0mm }, block(width: title-width)[
   = #L.invoice
   #pairs(
     (L.invoice_no, fig(d.invoice.number, weight: "medium")),

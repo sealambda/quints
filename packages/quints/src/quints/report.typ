@@ -25,7 +25,7 @@
 #set text(font: body, size: 9.5pt, fill: ink, lang: d.lang, region: "CH")
 #set par(justify: false, leading: 0.65em)
 // A text box ends at the baseline: the gap below clears the title's descenders.
-#show heading.where(level: 1): it => block(below: 4.5mm, disp(it.body, size: 25pt))
+#show heading.where(level: 1): it => block(below: 4.5mm, fit(it.body.text))
 
 // What a line is, from the flags report_pdf.py sets: a section head carries
 // no figure in either year, a subtotal is bold, a total also takes a rule.

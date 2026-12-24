@@ -1,15 +1,18 @@
 """One `[brand]` block styles every PDF quints prints, wherever it is run from."""
 
+import dataclasses
 import json
 import re
+import shutil
 from pathlib import Path
 
 import pytest
 import typst
 from typer.testing import CliRunner
 
-from quints import init, pdf
+from quints import config, init, pdf
 from quints.cli import app
+from quints.invoice.labels import LABELS
 
 runner = CliRunner()
 
@@ -82,3 +85,24 @@ def test_the_accent_is_one_line_a_page_and_never_text(template: Path) -> None:
         assert uses == ["#let accent = rgb(d.brand.accent)"]
     else:
         assert len(uses) == 1 and re.search(r"stroke: (\(left: )?\dpt \+ accent\)", uses[0])
+
+
+def test_a_word_too_long_for_its_column_is_set_smaller(tmp_path: Path) -> None:
+    """Else a one-word title or company name runs into the address beside it."""
+    shutil.copy(pdf.BRAND_TEMPLATE, tmp_path)
+    titles = {lang[key] for lang in LABELS.values() for key in ("invoice", "reminder", "proforma")}
+    words = sorted(title for title in titles if " " not in title)
+    issuer = {"name": "Liegenschaftsverwaltungsgenossenschaft", "address": ["Zürich"], "vat_id": ""}
+    data = {"brand": dataclasses.asdict(config.Brand()), "issuer": issuer, "words": words}
+    (tmp_path / "data.json").write_text(json.dumps(data))
+    main = tmp_path / "main.typ"
+    main.write_text("""#import "brand.typ": *
+#let wide(..it) = measure(fit(..it, width: 70mm)).width.mm()
+#context [#metadata((d.words.map(wide), wide(d.issuer.name, size: 17pt), wide("Acme"))) <w>]
+""")
+    fonts = typst.Fonts(include_system_fonts=False, font_paths=[str(pdf.BUNDLED_FONTS)])
+    found = typst.query(str(main), "<w>", field="value", one=True, font_paths=fonts)
+    title_widths, name, short = json.loads(found)
+    assert "Zahlungserinnerung" in words
+    assert max(title_widths) == pytest.approx(70, abs=0.1)  # shrunk to fit, and no further
+    assert name == pytest.approx(70, abs=0.1) and short < 40

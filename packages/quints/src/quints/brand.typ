@@ -30,6 +30,14 @@
   ..(if d.brand.font_display_stretch != 100 { (stretch: d.brand.font_display_stretch * 1%) } else { (:) }),
 )[#it]
 
+// A title or a company name, set smaller when one word is wider than its column:
+// a word can't wrap, and would run into the address beside it. The German
+// "Zahlungserinnerung" does in most bold faces.
+#let fit(words, size: 25pt, width: 170mm) = context {
+  let longest = calc.max(..words.split(" ").map(w => measure(disp(w, size: size)).width))
+  disp(words, size: size * calc.min(1, width / longest))
+}
+
 // Small tracked capitals: every label in a document, at one size.
 #let label(it, fill: subtle) = text(size: 7pt, weight: "medium", tracking: 0.1em, fill: fill)[#upper(it)]
 
@@ -40,7 +48,7 @@
     if d.brand.logo != none {
       image(d.brand.logo, height: d.brand.logo_height * 1mm, alt: d.issuer.name)
     } else {
-      disp(d.issuer.name, size: 17pt)
+      layout(room => fit(d.issuer.name, size: 17pt, width: room.width))
     }
   ),
   // Without an issuer file the name on the left is all there is to print.

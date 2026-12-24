@@ -1,5 +1,7 @@
 # quints
 
+![Sealambda quints](docs/assets/banner.svg)
+
 [![CI](https://github.com/sealambda/quints/actions/workflows/ci.yml/badge.svg)](https://github.com/sealambda/quints/actions/workflows/ci.yml)
 [![PyPI](https://img.shields.io/pypi/v/quints)](https://pypi.org/project/quints/)
 [![Docs](https://img.shields.io/badge/docs-sealambda.github.io%2Fquints-blue)](https://sealambda.github.io/quints/)

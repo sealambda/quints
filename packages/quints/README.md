@@ -1,5 +1,7 @@
 # quints
 
+![Sealambda quints](https://raw.githubusercontent.com/sealambda/quints/main/docs/assets/banner.svg)
+
 Swiss bookkeeping as plain text: VAT (MWST) returns, QR-bill invoices and
 statutory statements for a GmbH, AG or Einzelfirma, on
 [beancount](https://github.com/beancount/beancount) and
