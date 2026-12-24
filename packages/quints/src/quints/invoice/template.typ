@@ -40,7 +40,7 @@
 )
 // Credit line. A footer is a PDF/UA artifact, which may not carry a link:
 // the address is printed instead (viewers auto-link it).
-#let credit = if d.brand.credit {
+#let credit = if d.layout.credit {
   align(right, text(size: 6.5pt, fill: subtle)[#L.made_with · go.sealambda.com/quints])
 }
 #set page(
@@ -67,8 +67,8 @@
 // DL and C4, Swiss (100 × 45 mm, either side) and DIN 680 (90 × 45 mm, left).
 // The zones are worked out in docs/guides/invoicing.md § Post it in a window
 // envelope.
-#let window-left = d.brand.address_window == "left"
-#let address-top = d.brand.address_top * 1mm
+#let window-left = d.layout.address_window == "left"
+#let address-top = d.layout.address_top * 1mm
 #let recipient = block(width: 58mm)[
   #set par(leading: 0.6em)
   #text(weight: "medium")[#d.customer.name] \

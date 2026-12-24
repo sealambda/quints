@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
-from quints import config
+from quints import config, pdf
 from quints.invoice import draft, qr, verify
 from quints.invoice.model import (
     BankAccount,
@@ -640,81 +640,41 @@ def test_reverse_charge_flag_in_context():
 # ── brand tokens ──────────────────────────────────────────────────────────────
 
 
-def test_brand_tokens_reach_the_template_context():
-    from quints.pdf import Brand, brand_context
-
-    brand_in = Brand(accent="#6b1f4a", ink="#1c1618", font="Geist", font_mono="Geist Mono")
-    brand = brand_context(brand_in, None)
-    assert brand["accent"] == "#6b1f4a"
-    assert brand["ink"] == "#1c1618"
-    assert brand["font_mono"] == "Geist Mono"
-    # Every token the template dereferences must be present: Typst fails on a
-    # missing dictionary key, and only when that branch of the layout renders.
-    assert {
-        "subtle",
-        "rule",
-        "panel",
-        "font_display",
-        "display_stretch",
-        "logo_height",
-        "credit",
-        "address_window",
-        "address_top",
-    } <= set(brand)
-    assert brand["credit"] is True  # the quints credit line is on unless switched off
-
-
 def test_address_prints_where_the_envelope_window_is(tmp_path: Path):
     from quints.invoice import render
-    from quints.pdf import Brand
 
     # The default shows through every standard Swiss and DIN window (see
     # docs/guides/invoicing.md § Post it in a window envelope).
-    assert (Brand().address_window, Brand().address_top) == ("right", 57.0)
+    cfg = config.Config()
+    assert (cfg.invoice_address_window, cfg.invoice_address_top) == ("right", 57.0)
     # The mirrored layout is its own branch of the template: render it.
-    left = ISSUER.model_copy(update={"brand": Brand(address_window="left", address_top=60)})
-    render.render(_domestic(), left, tmp_path / "left.pdf")
+    left = config.Config(invoice_address_window="left", invoice_address_top=60)
+    render.render(_domestic(), ISSUER, tmp_path / "left.pdf", cfg=left)
     assert (tmp_path / "left.pdf").read_bytes()[:5] == b"%PDF-"
-    # Above 45 mm the address runs into the header; no window reaches past 75.
-    for bad in ({"address_window": "centre"}, {"address_top": 20}, {"address_top": 120}):
-        with pytest.raises(ValidationError):
-            Brand.model_validate(bad)
 
 
-def test_brand_font_families_fall_back_to_the_body_face():
-    # Explicitly nulled display/mono families follow the body face; the
-    # defaults themselves are the bundled brand (Newsreader / Geist Mono).
-    from quints.pdf import Brand, brand_context
-
-    brand = brand_context(Brand(font="Mona Sans", font_display=None, font_mono=None), None)
-    assert brand["font_display"] == "Mona Sans"
-    assert brand["font_mono"] == "Mona Sans"
-
-
-def test_brand_defaults_are_the_bundled_families():
-    # An unconfigured issuer must never depend on machine-installed fonts:
-    # every default family ships with the package.
-    from quints.pdf import BUNDLED_FAMILIES, Brand
-
-    b = Brand()
-    assert {b.font, b.font_display, b.font_mono} <= BUNDLED_FAMILIES
-
-
-def test_brand_rejects_a_non_hex_colour():
-    from quints.pdf import Brand
-
-    for bad in ("tyrian", "#6b1f4", "6b1f4a", "rgb(107,31,74)"):
-        with pytest.raises(ValidationError):
-            Brand(accent=bad)
+def test_a_leftover_brand_block_names_the_new_section_of_each_key():
+    old: dict[str, object] = {
+        "name": "Acme GmbH",
+        "address": ["Weg 1"],
+        "brand": {"accent": "#224466", "logo": "x.svg", "credit": False, "colour": "red"},
+    }
+    with pytest.raises(ValidationError) as err:
+        Issuer.model_validate(old)
+    message = str(err.value)
+    assert "quints.toml" in message
+    assert "brand.accent → [brand] accent\n" in message
+    assert "brand.logo → [brand] logo\n" in message
+    assert "brand.credit → [invoice] credit\n" in message
+    assert "brand.colour → not a key: delete it" in message
+    for empty in (None, {}):  # `brand:` with nothing below it
+        with pytest.raises(ValidationError, match="delete the block"):
+            Issuer.model_validate({**old, "brand": empty})
 
 
-def test_brand_accepts_every_hex_form_typst_takes():
-    """`accent` was an unconstrained `str` handed straight to Typst's `rgb()`.
-    Validating it must not reject a shorthand palette that rendered before."""
-    from quints.pdf import Brand
-
-    for good in ("#fff", "#fff8", "#6b1f4a", "#6b1f4aff"):
-        assert Brand(accent=good).accent == good
+def test_issuer_refuses_an_unknown_key():
+    with pytest.raises(ValidationError, match="Extra inputs are not permitted"):
+        Issuer.model_validate({"name": "Acme GmbH", "address": ["Weg 1"], "vat": "CHE-1"})
 
 
 # ── schema ────────────────────────────────────────────────────────────────────
@@ -839,45 +799,25 @@ def test_render_spanish_from_swiss_issuer(tmp_path: Path):
     assert path.exists() and out.read_bytes()[:5] == b"%PDF-"
 
 
-def test_render_embeds_bundled_font(tmp_path: Path):
-    from pathlib import Path as P
-
-    import pytest
-
+def _render_with(brand: config.Brand, out: Path) -> bytes:
     from quints.invoice import render
-    from quints.pdf import Brand
 
-    # Brand fonts are entity assets (ledger repo's invoicing/), not package
-    # fixtures — exercise embedding only where they exist.
-    font_dir = P(__file__).parents[3] / "invoicing" / "fonts" / "mona-sans"
-    if not font_dir.is_dir():
-        pytest.skip("brand font assets not available (private ledger repo only)")
-    issuer = ISSUER.model_copy(
-        update={
-            "brand": Brand(
-                font="Mona Sans",
-                font_display_stretch=125,
-                font_dir=str(font_dir),
-            )
-        }
-    )
-    out = tmp_path / "inv.pdf"
-    render.render(_domestic(), issuer, out)
-    pdf = out.read_bytes()
-    # body font and the wide title cut must be embedded, not system fallbacks
-    assert b"MonaSans-Regular" in pdf
-    assert b"MonaSansExpanded-SemiBold" in pdf
+    render.render(_domestic(), ISSUER, out, cfg=config.Config(brand=brand))
+    return out.read_bytes()
+
+
+def test_render_embeds_bundled_font(tmp_path: Path):
+    # A cut the default brand never uses: it is embedded because it was asked for.
+    assert b"NewsreaderRoman-SemiBold" not in _render_with(config.Brand(), tmp_path / "a.pdf")
+    title = config.Brand(font_display_weight="semibold")
+    assert b"NewsreaderRoman-SemiBold" in _render_with(title, tmp_path / "b.pdf")
 
 
 def test_bundled_fallback_font_is_always_on_the_search_path(tmp_path: Path):
-    """Liberation Sans ships with the package: it is the default `Brand.font`,
-    the template's last-resort fallback, and the only face the QR-bill payment
-    part may use that we can distribute (its guidelines allow four)."""
-    from quints.invoice import render
-
-    out = tmp_path / "inv.pdf"
-    render.render(_domestic(), ISSUER, out)  # ISSUER sets no font_dir
-    assert b"LiberationSans" in out.read_bytes()
+    """Liberation Sans ships with the package: it is the templates' last-resort
+    fallback, and the only face the QR-bill payment part may use that we can
+    distribute (its guidelines allow four)."""
+    assert b"LiberationSans" in _render_with(config.Brand(), tmp_path / "inv.pdf")
 
 
 def test_qr_bill_keeps_a_permitted_face_without_system_fonts(tmp_path: Path):
@@ -888,51 +828,72 @@ def test_qr_bill_keeps_a_permitted_face_without_system_fonts(tmp_path: Path):
     The bold cut doubles as the regression test for weight shadowing: the
     payment part sets headings bold, so a real `-Bold` face has to be embedded.
     """
-    from quints.invoice import render
-    from quints.pdf import BUNDLED_FONTS, Brand
-
-    # Pointing font_dir at our own bundle is the smallest issuer that ships
-    # fonts, which is what switches machine-installed families off.
-    issuer = ISSUER.model_copy(update={"brand": Brand(font_dir=str(BUNDLED_FONTS))})
-    out = tmp_path / "inv.pdf"
-    render.render(_domestic(), issuer, out)
-    data = out.read_bytes()
+    # Pointing font_dir at our own bundle is the smallest brand that ships
+    # fonts, which is what keeps machine-installed families off.
+    data = _render_with(config.Brand(font_dir=pdf.BUNDLED_FONTS), tmp_path / "inv.pdf")
     assert b"LiberationSans-Bold" in data
     assert b"DejaVu" not in data and b"Libertinus" not in data
 
 
-def test_issuer_bundled_fonts_switch_off_machine_fonts(
+def test_machine_fonts_are_off_unless_the_brand_needs_one(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ):
     """Regression: a variable font installed on the rendering machine shadows
-    the bundled (or issuer-shipped) static cuts of the same family, collapsing
-    every weight to the variable default. System fonts stay off whenever the
-    issuer ships fonts OR names only bundled families (the default brand does);
-    only naming a family that neither side ships keeps them on."""
+    the bundled (or brand-shipped) static cuts of the same family, collapsing
+    every weight to the variable default. Only naming a family that neither
+    side ships turns system fonts on."""
     import typst
 
-    from quints.invoice import render
-    from quints.pdf import BUNDLED_FONTS, Brand
+    class Fonts:
+        """A machine with Mona Sans installed."""
 
-    seen: list[object] = []
+        def __init__(self, *, include_system_fonts: bool, font_paths: list[str]) -> None:
+            self.system = include_system_fonts
+            assert font_paths[0] == str(pdf.BUNDLED_FONTS)
 
-    def spy(_main: str, **kwargs: object) -> None:
-        seen.append(kwargs.get("ignore_system_fonts"))
-        raise ValueError("stop after capturing the first attempt")
+        def families(self) -> list[str]:
+            return ["Geist", "Geist Mono", "Newsreader", *(["Mona Sans"] if self.system else [])]
 
+    seen: list[bool] = []
+
+    def spy(_main: str, *, font_paths: Fonts, output: str, **_: object) -> None:
+        seen.append(font_paths.system)
+        Path(output).write_bytes(b"%PDF-")
+
+    monkeypatch.setattr(typst, "Fonts", Fonts)
     monkeypatch.setattr(typst, "compile", spy)
+    out = tmp_path / "x.pdf"
+    for brand in (
+        config.Brand(),
+        config.Brand(font="geist"),  # Typst ignores the case, so quints does
+        config.Brand(font_dir=tmp_path),
+        config.Brand(font="Mona Sans"),
+    ):
+        pdf.compile_pdf(Path(pdf.BRAND_TEMPLATE), {}, out, tmp_path, brand)
+    assert seen == [False, False, False, True]
+    with pytest.raises(
+        config.ConfigError, match=r"\[brand\] font: .*machine-installed fonts are off"
+    ):
+        pdf.compile_pdf(
+            pdf.BRAND_TEMPLATE, {}, out, tmp_path, config.Brand(font="Mona Sans", font_dir=tmp_path)
+        )
 
-    fonts = BUNDLED_FONTS  # any real directory will do
-    for brand, expected in [
-        (Brand(font_dir=str(fonts)), True),
-        (Brand(), True),  # default brand = bundled families only
-        (Brand(font="Mona Sans"), False),  # machine-installed family, not shipped
-    ]:
-        seen.clear()
-        issuer = ISSUER.model_copy(update={"brand": brand})
-        with pytest.raises(ValueError, match="stop after capturing"):
-            render.render(_domestic(), issuer, tmp_path / "inv.pdf")
-        assert seen[0] is expected
+
+@pytest.mark.parametrize(
+    ("brand", "message"),
+    [
+        (config.Brand(logo=Path("no/logo.svg")), r"\[brand\] logo: there is no file no/logo.svg"),
+        (config.Brand(font_dir=Path("no/fonts")), r"\[brand\] font_dir: no/fonts is not a dir"),
+        (config.Brand(font="Nope Sans"), r"\[brand\] font: no font family 'Nope Sans'"),
+        (config.Brand(font_display="Nope"), r"\[brand\] font_display: no font family 'Nope'"),
+        (config.Brand(font_mono="Nope"), r"\[brand\] font_mono: no font family 'Nope'"),
+    ],
+)
+def test_a_brand_that_cannot_render_is_an_error(tmp_path: Path, brand: config.Brand, message: str):
+    out = tmp_path / "new" / "inv.pdf"
+    with pytest.raises(config.ConfigError, match=message):
+        _render_with(brand, out)
+    assert not out.parent.exists()
 
 
 # ── bank details: IBAN/BIC ────────────────────────────────────────────────────

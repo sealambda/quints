@@ -175,11 +175,18 @@ can't file them wrongly. See [File your VAT return](../guides/vat.md).
 ```toml
 [invoice]
 gap_check_from = 2027-01-01    # check number gaps only from this issue date
+credit = true                  # "Made with quints" line under the body
+address_window = "right"       # the envelope window's side: right | left
+address_top = 57               # mm from the sheet's top edge to the address, 45 to 75
 ```
 
-Unset, every series is checked for gaps from its first invoice. Set it when
-you change numbering schemes, so the gaps of the series you left stop
-warning. See
+`credit`, `address_window` and `address_top` show their defaults. The window
+keys are explained in
+[Post it in a window envelope](../guides/invoicing.md#post-it-in-a-window-envelope).
+
+With `gap_check_from` unset, every series is checked for gaps from its first
+invoice. Set it when you change numbering schemes, so the gaps of the series
+you left stop warning. See
 [Change the numbering scheme](../guides/invoicing.md#change-the-numbering-scheme).
 
 ## `[payables]`
@@ -211,6 +218,51 @@ section only matters for a ledger that declares none: see
 [report]
 language = "en"    # or "de", "fr", "it"; --lang overrides per command
 ```
+
+## `[brand]`
+
+The look of every PDF quints prints: invoices, payment reminders,
+statements and replacement vouchers.
+
+```toml
+[brand]
+logo = "brand/wordmark.svg"    # SVG, PNG or JPEG; without it, your name is set in type
+logo_height = 9                # mm
+accent = "#6b1f4a"
+```
+
+| Key | Meaning | Default |
+|---|---|---|
+| `accent` | the one saturated colour: title, amount due, leading rules | `#6b1f4a` |
+| `ink` | body copy | `#1c1618` |
+| `subtle` | labels and secondary text | `#655753` |
+| `rule` | hairlines | `#cfbdb7` |
+| `panel` | the fill behind bounded blocks | `#ede4e0` |
+| `font` | body copy | `Geist` |
+| `font_display` | the title, and your name when there is no logo | `font` if you set it, else `Newsreader` |
+| `font_display_weight` | `regular`, `medium`, `semibold` or `bold` | `regular` |
+| `font_display_stretch` | the title's width in per cent, for a family with a wide cut (`125`) | `100` |
+| `font_mono` | every figure, IBAN and reference | `Geist Mono` |
+| `font_dir` | a folder with your own font files | none |
+| `logo` | an image file | none |
+| `logo_height` | mm | `12` |
+
+- **Paths:** `logo` and `font_dir` are relative to the directory of
+  `quints.toml`, wherever you run quints from.
+- **Colours:** `#rgb`, `#rgba`, `#rrggbb` or `#rrggbbaa`.
+- **Fonts:** the default families ship with quints, so a document renders
+  identically on every machine. For your own, put the files in a folder and
+  set `font_dir`: that also keeps machine-installed fonts off, so the font on
+  one machine cannot change the document on another. Without `font_dir`, a
+  family quints doesn't ship has to be installed on the machine.
+- **`font_mono`** keeps amount columns aligned on the digit. Any monospace
+  works, or a face with tabular figures. It does not follow `font`.
+- **Errors:** a missing `logo`, a missing `font_dir` and a family that is not
+  available each stop the document, and the message names the key. They are
+  checked when a PDF renders, so every other command keeps working.
+
+The Swiss QR-bill payment part keeps its own typography: the standard
+prescribes it.
 
 ## `[close]`
 

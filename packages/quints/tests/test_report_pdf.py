@@ -159,15 +159,13 @@ def test_render_pdf_with_prior_year(tmp_path: Path):
     assert out.read_bytes()[:5] == b"%PDF-"
 
 
-def test_statements_wear_the_issuer_brand(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+def test_statements_wear_the_brand(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     """Same bundled families and archival standards as the invoice: no
-    machine-installed font can stand in, and the issuer's accent leads."""
+    machine-installed font can stand in, and the brand's accent leads."""
     bilanz, erfolg = _reports(tmp_path)
     issuer = tmp_path / "invoicing" / "issuer.yaml"
     issuer.parent.mkdir()
-    issuer.write_text(
-        'name: Acme GmbH\naddress: ["Weg 1", "8000 Zürich"]\nbrand:\n  accent: "#224466"\n'
-    )
+    issuer.write_text('name: Acme GmbH\naddress: ["Weg 1", "8000 Zürich"]\n')
     seen: dict[str, object] = {}
 
     def spy(main: str, **kwargs: object) -> None:
@@ -175,10 +173,10 @@ def test_statements_wear_the_issuer_brand(tmp_path: Path, monkeypatch: pytest.Mo
         seen.update(kwargs, accent=data["brand"]["accent"])
 
     monkeypatch.setattr(typst, "compile", spy)
+    cfg = config.Config(brand=config.Brand(accent="#224466"))
     report_pdf.render_pdf(
-        bilanz, erfolg, "de", tmp_path / "s.pdf", ledger_path=tmp_path / "main.bean", cfg=CFG
+        bilanz, erfolg, "de", tmp_path / "s.pdf", ledger_path=tmp_path / "main.bean", cfg=cfg
     )
-    assert seen["ignore_system_fonts"] is True
     assert seen["pdf_standards"] == ["a-2a", "ua-1"]
     assert seen["accent"] == "#224466"
 

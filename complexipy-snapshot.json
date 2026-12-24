@@ -138,10 +138,6 @@
         "complexity": 17
       },
       {
-        "name": "_fits",
-        "complexity": 19
-      },
-      {
         "name": "_check_table",
         "complexity": 24
       }

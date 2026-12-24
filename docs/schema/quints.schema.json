@@ -139,6 +139,24 @@
         "gap_check_from": {
           "type": "string",
           "format": "date"
+        },
+        "credit": {
+          "type": "boolean"
+        },
+        "address_window": {
+          "type": "string",
+          "enum": [
+            "right",
+            "left"
+          ]
+        },
+        "address_top": {
+          "type": [
+            "number",
+            "string"
+          ],
+          "minimum": 45,
+          "maximum": 75
         }
       }
     },
@@ -183,6 +201,65 @@
             "de",
             "fr",
             "it"
+          ]
+        }
+      }
+    },
+    "brand": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "accent": {
+          "type": "string",
+          "pattern": "^#([0-9A-Fa-f]{3,4}|[0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$"
+        },
+        "ink": {
+          "type": "string",
+          "pattern": "^#([0-9A-Fa-f]{3,4}|[0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$"
+        },
+        "subtle": {
+          "type": "string",
+          "pattern": "^#([0-9A-Fa-f]{3,4}|[0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$"
+        },
+        "rule": {
+          "type": "string",
+          "pattern": "^#([0-9A-Fa-f]{3,4}|[0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$"
+        },
+        "panel": {
+          "type": "string",
+          "pattern": "^#([0-9A-Fa-f]{3,4}|[0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$"
+        },
+        "font": {
+          "type": "string"
+        },
+        "font_display": {
+          "type": "string"
+        },
+        "font_display_weight": {
+          "type": "string",
+          "enum": [
+            "regular",
+            "medium",
+            "semibold",
+            "bold"
+          ]
+        },
+        "font_display_stretch": {
+          "type": "integer"
+        },
+        "font_mono": {
+          "type": "string"
+        },
+        "font_dir": {
+          "type": "string"
+        },
+        "logo": {
+          "type": "string"
+        },
+        "logo_height": {
+          "type": [
+            "number",
+            "string"
           ]
         }
       }

@@ -18,10 +18,11 @@ fall back to :func:`get`, the process-wide config the CLI resolves once.
 from __future__ import annotations
 
 import difflib
+import math
 import re
 import tomllib
 from collections.abc import Callable, Iterable
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from datetime import date as Date
 from datetime import datetime, timedelta
 from decimal import Decimal, InvalidOperation
@@ -202,6 +203,40 @@ class YapealImport:
     rules: tuple[tuple[str, str, str], ...] = ()
 
 
+# Every hex form Typst's `rgb()` takes: RGB, RGBA, RRGGBB, RRGGBBAA.
+_HEX_COLOUR = r"^#([0-9A-Fa-f]{3,4}|[0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$"
+DISPLAY_WEIGHTS = ("regular", "medium", "semibold", "bold")
+
+
+@dataclass(frozen=True)
+class Brand:
+    """[brand] — the colours, typefaces and logo of every PDF quints prints.
+
+    The defaults are Sealambda's brand: the Tyrian palette and the three OFL
+    families bundled with the package (Geist body, Newsreader title, Geist Mono
+    figures), so books that configure nothing still print a designed document
+    with fixed-width, digit-aligned amounts. Whether the logo and the families
+    exist is checked when a document renders (:mod:`quints.pdf`).
+    """
+
+    accent: str = "#6b1f4a"  # title, amount due, leading rules
+    ink: str = "#1c1618"  # body copy
+    subtle: str = "#655753"  # labels and secondary text
+    rule: str = "#cfbdb7"  # hairlines
+    panel: str = "#ede4e0"  # fill behind bounded blocks
+    font: str = "Geist"
+    font_display: str = "Newsreader"  # title/wordmark; follows `font` when only that is set
+    # Title weight. Not every display family ships every cut — Mona Sans
+    # Expanded starts at Medium, so asking for "regular" silently drops back to
+    # the normal-width face; a serif title usually wants "regular".
+    font_display_weight: str = "regular"  # one of DISPLAY_WEIGHTS
+    font_display_stretch: int = 100  # CSS-style font-stretch % (125 → Expanded cut)
+    font_mono: str = "Geist Mono"  # figures, IBAN, reference
+    font_dir: Path | None = None  # the brand's own font files
+    logo: Path | None = None
+    logo_height: float = 12.0  # mm, as placed in the header
+
+
 @dataclass(frozen=True)
 class Config:
     """The entity. ``period_kind`` is the only derived value."""
@@ -265,6 +300,13 @@ class Config:
     # Gaps in a number series are checked only between invoices issued on or
     # after this day: a numbering scheme left behind keeps its gaps quiet.
     invoice_gap_check_from: Date | None = None
+    invoice_credit: bool = True  # the small "Made with quints" line under the body
+    # Where the recipient's address prints, for posting in a window envelope:
+    # the side the window is on, and how far down the sheet the first line
+    # starts. The defaults show through every standard Swiss and DIN window
+    # (docs/guides/invoicing.md § Post it in a window envelope).
+    invoice_address_window: str = "right"  # one of ADDRESS_WINDOWS
+    invoice_address_top: float = 57.0  # mm from the sheet's top edge, within ADDRESS_TOP
     # [payables]
     payables_default_terms_days: int = 30  # due date when a bill carries no `due:`
     # [prices]
@@ -279,6 +321,8 @@ class Config:
     vat_changes: tuple[VatChange, ...] = ()
     # [report]
     report_language: str = "en"
+    # [brand]
+    brand: Brand = field(default_factory=Brand)
     # [close] — year-end close (`quints close check` / `close depreciation`)
     depreciation_account: str = "Expenses:CH:GmbH:Depreciation"  # KMU 6800
     depreciation_method: str = "direct"  # or "indirect": credit a Wertberichtigung account
@@ -511,10 +555,30 @@ _SCHEMA: dict[str, dict[str, str]] = {
     },
     "ledger": {"main": "str", "prices": "str"},
     "accounts": dict.fromkeys(_ACCOUNT_KEYS, "str"),
-    "invoice": {"gap_check_from": "date"},
+    "invoice": {
+        "gap_check_from": "date",
+        "credit": "bool",
+        "address_window": "str",
+        "address_top": "number",
+    },
     "payables": {"default_terms_days": "int"},
     "prices": {"source": "str", "currencies": "strs", "tickers": "map"},
     "report": {"language": "str"},
+    "brand": {
+        "accent": "colour",
+        "ink": "colour",
+        "subtle": "colour",
+        "rule": "colour",
+        "panel": "colour",
+        "font": "str",
+        "font_display": "str",
+        "font_display_weight": "str",
+        "font_display_stretch": "int",
+        "font_mono": "str",
+        "font_dir": "str",
+        "logo": "str",
+        "logo_height": "number",
+    },
     "vat": {"period": "str", "saldo": "entries", "change": "entries", "accounting_basis": "str"},
     "close": {
         "depreciation_account": "str",
@@ -543,6 +607,7 @@ _KINDS = {
     "int": "a whole number",
     "date": "a date (YYYY-MM-DD)",
     "number": "a number",
+    "colour": 'a hex colour, e.g. "#6b1f4a"',
     "table": "a table",
     "tables": "named tables, e.g. [import.bank.ubs]",
     "map": "a table of strings",
@@ -558,6 +623,7 @@ _JSON_KINDS: dict[str, dict[str, object]] = {
     "int": {"type": "integer"},
     "date": {"type": "string", "format": "date"},
     "number": {"type": ["number", "string"]},
+    "colour": {"type": "string", "pattern": _HEX_COLOUR},
     "map": {"type": "object", "additionalProperties": {"type": "string"}},
     "strs": {"type": "array", "items": {"type": "string"}},
     "rules": {
@@ -569,13 +635,19 @@ _JSON_KINDS: dict[str, dict[str, object]] = {
 # official KMU chart is published in.
 REPORT_LANGUAGES = ("en", "de", "fr", "it")
 
+ADDRESS_WINDOWS = ("right", "left")
+ADDRESS_TOP = (45, 75)  # above, the address runs into the header; no window reaches below
+
 # Keys with one meaning wherever they appear, and a closed set of values.
 _JSON_ENUMS: dict[str, list[str]] = {
     "language": list(REPORT_LANGUAGES),
     "legal_form": list(LEGAL_FORMS),
     "vat_method": list(VAT_METHODS),
     "period": list(PERIOD_KINDS),
+    "font_display_weight": list(DISPLAY_WEIGHTS),
+    "address_window": list(ADDRESS_WINDOWS),
 }
+_JSON_LIMITS = {"address_top": {"minimum": ADDRESS_TOP[0], "maximum": ADDRESS_TOP[1]}}
 
 
 def json_schema() -> dict[str, object]:
@@ -596,7 +668,7 @@ def json_schema() -> dict[str, object]:
                 properties[key] = {"type": "array", "items": table(f"[[vat.{key}]]")}
             else:
                 enum = {"enum": _JSON_ENUMS[key]} if key in _JSON_ENUMS else {}
-                properties[key] = _JSON_KINDS[kind] | enum
+                properties[key] = _JSON_KINDS[kind] | enum | _JSON_LIMITS.get(key, {})
         return {"type": "object", "additionalProperties": False, "properties": properties}
 
     sections = [k for k in _SCHEMA if "." not in k and not k.startswith("[")]
@@ -607,6 +679,18 @@ def json_schema() -> dict[str, object]:
         "additionalProperties": False,
         "properties": {name: table(name) for name in sections},
     }
+
+
+def _fits_list(kind: str, value: object) -> bool:
+    if not isinstance(value, list):
+        return False
+    if kind == "strs":
+        return all(isinstance(v, str) for v in value)
+    if kind == "entries":
+        return all(isinstance(v, dict) for v in value)
+    return all(
+        isinstance(r, list) and len(r) == 3 and all(isinstance(x, str) for x in r) for r in value
+    )
 
 
 def _fits(kind: str, value: object) -> bool:
@@ -626,16 +710,9 @@ def _fits(kind: str, value: object) -> bool:
         ok = isinstance(value, dict)
         return ok and (kind == "table" or all(isinstance(v, str) for v in value.values()))
     if kind in ("strs", "entries", "rules"):
-        if not isinstance(value, list):
-            return False
-        if kind == "strs":
-            return all(isinstance(v, str) for v in value)
-        if kind == "entries":
-            return all(isinstance(v, dict) for v in value)
-        return all(
-            isinstance(r, list) and len(r) == 3 and all(isinstance(x, str) for x in r)
-            for r in value
-        )
+        return _fits_list(kind, value)
+    if kind == "colour":
+        return isinstance(value, str) and re.fullmatch(_HEX_COLOUR, value) is not None
     return isinstance(value, str)
 
 
@@ -700,7 +777,31 @@ def check_keys(raw: dict[str, object]) -> None:
         raise ConfigError("\n".join(["quints.toml:", *(f"  {p}" for p in problems)]))
 
 
-def _from_mapping(raw: dict[str, object]) -> Config:
+def _mm(where: str, value: object) -> float:
+    """A positive length. TOML has `nan` and `inf`, and a number may be quoted."""
+    try:
+        mm = float(str(value))
+    except ValueError:
+        mm = math.nan
+    if not 0 < mm < math.inf:
+        raise ConfigError(f"{where} = {value!r} must be a positive number of mm")
+    return mm
+
+
+def _brand(section: dict[str, object], root: Path) -> Brand:
+    """[brand], with `logo` and `font_dir` relative to ``root``, quints.toml's directory."""
+    updates = dict(section)
+    if "font" in section:
+        updates.setdefault("font_display", section["font"])
+    for key in ("logo", "font_dir"):
+        if key in section:
+            updates[key] = root / str(section[key])
+    if "logo_height" in section:
+        updates["logo_height"] = _mm("[brand] logo_height", section["logo_height"])
+    return replace(Brand(), **updates)
+
+
+def _from_mapping(raw: dict[str, object], root: Path) -> Config:
     def section(key: str) -> dict[str, object]:
         value = raw.get(key)
         return value if isinstance(value, dict) else {}
@@ -729,7 +830,13 @@ def _from_mapping(raw: dict[str, object]) -> Config:
         updates["ledger_prices"] = Path(str(ledger_["prices"]))
     for key in _ACCOUNT_KEYS:
         take(accounts, key, key)
-    take(section("invoice"), "gap_check_from", "invoice_gap_check_from")
+    invoice = section("invoice")
+    take(invoice, "gap_check_from", "invoice_gap_check_from")
+    take(invoice, "credit", "invoice_credit")
+    take(invoice, "address_window", "invoice_address_window")
+    top = invoice.get("address_top", Config.invoice_address_top)
+    updates["invoice_address_top"] = _mm("[invoice] address_top", top)
+    updates["brand"] = _brand(section("brand"), root)
     payables_ = section("payables")
     take(payables_, "default_terms_days", "payables_default_terms_days")
     prices_ = section("prices")
@@ -839,6 +946,7 @@ def validate(cfg: Config) -> Config:
     # the statutory tables, but nothing else in config needs it.
     from . import ledger
 
+    _check_look(cfg)
     _check_method(cfg.vat_method, "[entity] vat_method")
     if cfg.vat_period and cfg.vat_period not in PERIOD_KINDS:
         raise ConfigError(
@@ -856,6 +964,22 @@ def validate(cfg: Config) -> Config:
         _check_phase(phase, ledger.is_saldo_rate, ledger.SALDO_RATES[0][1])
     _check_switches(cfg.vat_phases)
     return cfg
+
+
+def _check_look(cfg: Config) -> None:
+    """The closed sets and the range of [brand] and [invoice]."""
+    for where, value, allowed in (
+        ("[brand] font_display_weight", cfg.brand.font_display_weight, DISPLAY_WEIGHTS),
+        ("[invoice] address_window", cfg.invoice_address_window, ADDRESS_WINDOWS),
+    ):
+        if value not in allowed:
+            raise ConfigError(f"{where} {value!r} is unknown — supported: {', '.join(allowed)}")
+    low, high = ADDRESS_TOP
+    if not low <= cfg.invoice_address_top <= high:
+        raise ConfigError(
+            f"[invoice] address_top = {cfg.invoice_address_top:g} is off: the address starts "
+            f"{low} to {high} mm from the sheet's top edge"
+        )
 
 
 def _check_method(method: str, where: str) -> None:
@@ -948,7 +1072,7 @@ def load(path: Path | None = None) -> Config:
     with open(path, "rb") as f:
         raw = tomllib.load(f)
     check_keys(raw)
-    return validate(_from_mapping(raw))
+    return validate(_from_mapping(raw, path.parent))
 
 
 # The CLI's two hints: an explicit --config, and the ledger the command reads.

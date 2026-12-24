@@ -1301,7 +1301,7 @@ def invoice(
             f"{data}: the PDF then states that it replaces the version of {inv.issue_date}"
         )
 
-    path, totals, payload = r.render(inv, iss, out, vat_registered=registered)
+    path, totals, payload = r.render(inv, iss, out, vat_registered=registered, cfg=cfg)
     digest = v.sha256(path)
     qr_ok = _qr_payload_ok(payload)
     if not as_json:
@@ -1618,7 +1618,8 @@ def _remind(
         again = r.Reminder(on=at, due=at + timedelta(days=days), open=o.open_amount)
         filed = m.document_path(inv, dr.filing_account(inv, cfg))
         pdf = filed.with_name(f"{at.isoformat()}.{inv.customer_slug}.{inv.number}.reminder.pdf")
-        r.render(inv, issuer, pdf, vat_registered=cfg.liable_on(inv.issue_date), reminder=again)
+        registered = cfg.liable_on(inv.issue_date)
+        r.render(inv, issuer, pdf, vat_registered=registered, reminder=again, cfg=cfg)
         out.append(_reminder_row(o.number, pdf=str(pdf), due=str(again.due), open=str(again.open)))
     return out
 

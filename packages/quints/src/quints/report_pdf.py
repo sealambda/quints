@@ -1,8 +1,8 @@
 """Statutory statements as one PDF artifact (Typst) — plan 3 step 4.
 
-Bilanz + Erfolgsrechnung in the requested language, issuer identity and brand
-from ``invoicing/issuer.yaml`` beside the ledger (the invoice's tokens, fonts and
-wordmark), with the prior year's figures (Art. 958d Abs. 2 OR)
+Bilanz + Erfolgsrechnung in the requested language, issuer identity from
+``invoicing/issuer.yaml`` beside the ledger, with the prior year's figures
+(Art. 958d Abs. 2 OR)
 and lines for the signatures (Art. 958 Abs. 3 OR). The notes (Anhang, Art.
 959c OR) are not part of it, and the PDF says so.
 
@@ -312,6 +312,5 @@ def render_pdf(
 ) -> Path:
     issuer = issuer_beside(ledger_path)
     ctx = build_context(bilanz, erfolg, lang, issuer, prior, cfg=cfg)
-    brand = issuer.brand if issuer else pdf.Brand()
     with tempfile.TemporaryDirectory(prefix="quints-report-") as work:
-        return pdf.compile_pdf(TEMPLATE, ctx, out_path, Path(work), brand)
+        return pdf.compile_pdf(TEMPLATE, ctx, out_path, Path(work), cfg.brand)

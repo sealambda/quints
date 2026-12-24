@@ -47,6 +47,14 @@ rounding_income = "Income:CH:GmbH:Rounding"
 [report]
 language = "en"  # or "de", "fr", "it"; --lang overrides
 
+# The look of every PDF: invoices, statements, vouchers. Colours and fonts
+# default to the bundled Sealambda brand; the logo is opted into by path,
+# relative to this file. Every key:
+# https://sealambda.github.io/quints/reference/configuration/#brand
+[brand]
+logo = "brand/wordmark.svg"
+logo_height = 9   # mm
+
 # Year-end close (`quints close check` / `quints close depreciation`).
 # Depreciation rates and methods live on the fixed-asset accounts in
 # accounts.bean; this is only what they default to.

@@ -4,7 +4,7 @@
 // don't cross an import: each template keeps its own.
 //
 // No family name, hex colour or asset path is hard-coded here or in a template:
-// all of it arrives through `data.json`. The tokens are:
+// all of it is `[brand]` in quints.toml, read from `data.json`. The tokens are:
 //   accent  — the one saturated colour: title, rules that lead, the amount due
 //   ink     — body copy            subtle — labels and secondary text
 //   rule    — hairlines            panel  — fill behind bounded blocks
@@ -26,8 +26,8 @@
 // width other than normal: a font with no wdth axis fails to match against an
 // explicit stretch and silently falls back to the body face.
 #let disp(it, size: 10pt, fill: ink) = text(
-  font: display, size: size, weight: d.brand.display_weight, fill: fill,
-  ..(if d.brand.display_stretch != 100 { (stretch: d.brand.display_stretch * 1%) } else { (:) }),
+  font: display, size: size, weight: d.brand.font_display_weight, fill: fill,
+  ..(if d.brand.font_display_stretch != 100 { (stretch: d.brand.font_display_stretch * 1%) } else { (:) }),
 )[#it]
 
 // Small tracked capitals: every label in a document, at one size.
