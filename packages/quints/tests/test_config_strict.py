@@ -76,6 +76,7 @@ address_top = 60
     cfg = _load(tmp_path, text)
     assert cfg.brand == config.Brand(
         accent="#fff8",
+        font="Geist",
         font_display="Geist",  # `font` is set and `font_display` is not: the title follows
         font_display_stretch=125,
         logo=tmp_path / "brand" / "logo.svg",  # beside quints.toml, wherever we run
@@ -89,7 +90,8 @@ address_top = 60
         60.0,
     )
     both = _load(tmp_path, '[brand]\nfont = "Geist"\nfont_display = "Newsreader"\n')
-    assert both.brand == _load(tmp_path, "").brand == config.Brand()
+    assert both.brand == config.Brand(font="Geist", font_display="Newsreader")
+    assert _load(tmp_path, "").brand == config.Brand()
     for good in ("#fff", "#6b1f4a", "#6b1f4aff"):  # every hex form Typst takes
         assert _load(tmp_path, f'[brand]\naccent = "{good}"\n').brand.accent == good
 

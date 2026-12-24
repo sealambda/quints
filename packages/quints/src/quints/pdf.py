@@ -24,10 +24,10 @@ if TYPE_CHECKING:
     import typst
 
 BRAND_TEMPLATE = Path(__file__).parent / "brand.typ"
-# Always on the search path: the default brand families (Geist, Geist Mono,
-# Newsreader) plus Liberation Sans — the templates' last-resort fallback and
-# the only face the QR-bill payment part is allowed to use that we can ship.
-# See fonts/README.md.
+# Always on the search path: the default brand families (Bricolage Grotesque,
+# Geist Mono), Geist and Newsreader for books that name them, and Liberation
+# Sans — the templates' last-resort fallback and the only face the QR-bill
+# payment part is allowed to use that we can ship. See fonts/README.md.
 BUNDLED_FONTS = Path(__file__).parent / "fonts"
 
 

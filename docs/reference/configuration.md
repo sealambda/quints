@@ -228,19 +228,19 @@ statements and replacement vouchers.
 [brand]
 logo = "brand/wordmark.svg"    # SVG, PNG or JPEG; without it, your name is set in type
 logo_height = 9                # mm
-accent = "#6b1f4a"
+accent = "#9b131c"
 ```
 
 | Key | Meaning | Default |
 |---|---|---|
-| `accent` | the one saturated colour: a single line or bar on each page, never text | `#6b1f4a` |
-| `ink` | text | `#1c1618` |
-| `subtle` | labels and secondary text | `#655753` |
-| `rule` | hairlines | `#cfbdb7` |
-| `panel` | the fill behind bounded blocks | `#ede4e0` |
-| `font` | body copy | `Geist` |
-| `font_display` | the title, and your name when there is no logo | `font` if you set it, else `Newsreader` |
-| `font_display_weight` | `regular`, `medium`, `semibold` or `bold` | `regular` |
+| `accent` | the one saturated colour: a single line or bar on each page, never text | `#9b131c` |
+| `ink` | text | `#1a1514` |
+| `subtle` | labels and secondary text | `#4c433f` |
+| `rule` | hairlines | `#d2c8c1` |
+| `panel` | the fill behind bounded blocks | `#f1ece8` |
+| `font` | text, and the title unless you set `font_display` | `Bricolage Grotesque` |
+| `font_display` | the title, and your name when there is no logo | the same as `font` |
+| `font_display_weight` | `regular`, `medium`, `semibold` or `bold` | `bold` |
 | `font_display_stretch` | the title's width in per cent, for a family with a wide cut (`125`) | `100` |
 | `font_mono` | every figure, IBAN and reference | `Geist Mono` |
 | `font_dir` | a folder with your own font files | none |

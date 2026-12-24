@@ -212,24 +212,24 @@ DISPLAY_WEIGHTS = ("regular", "medium", "semibold", "bold")
 class Brand:
     """[brand] — the colours, typefaces and logo of every PDF quints prints.
 
-    The defaults are Sealambda's brand: the Tyrian palette and the three OFL
-    families bundled with the package (Geist body, Newsreader title, Geist Mono
-    figures), so books that configure nothing still print a designed document
-    with fixed-width, digit-aligned amounts. Whether the logo and the families
-    exist is checked when a document renders (:mod:`quints.pdf`).
+    The defaults are Sealambda's brand: its crimson and warm-stone palette, with
+    Bricolage Grotesque for text and Geist Mono for figures, both OFL families
+    bundled with the package, so books that configure nothing still print a
+    designed document with fixed-width, digit-aligned amounts. Whether the logo
+    and the families exist is checked when a document renders (:mod:`quints.pdf`).
     """
 
-    accent: str = "#6b1f4a"  # one line or bar a page, never text
-    ink: str = "#1c1618"  # text
-    subtle: str = "#655753"  # labels and secondary text
-    rule: str = "#cfbdb7"  # hairlines
-    panel: str = "#ede4e0"  # fill behind bounded blocks
-    font: str = "Geist"
-    font_display: str = "Newsreader"  # title/wordmark; follows `font` when only that is set
+    accent: str = "#9b131c"  # one line or bar a page, never text
+    ink: str = "#1a1514"  # text
+    subtle: str = "#4c433f"  # labels and secondary text
+    rule: str = "#d2c8c1"  # hairlines
+    panel: str = "#f1ece8"  # fill behind bounded blocks
+    font: str = "Bricolage Grotesque"
+    font_display: str = "Bricolage Grotesque"  # title/wordmark; follows a lone `font`
     # Title weight. Not every display family ships every cut — Mona Sans
     # Expanded starts at Medium, so asking for "regular" silently drops back to
     # the normal-width face; a serif title usually wants "regular".
-    font_display_weight: str = "regular"  # one of DISPLAY_WEIGHTS
+    font_display_weight: str = "bold"  # one of DISPLAY_WEIGHTS
     font_display_stretch: int = 100  # CSS-style font-stretch % (125 → Expanded cut)
     font_mono: str = "Geist Mono"  # figures, IBAN, reference
     font_dir: Path | None = None  # the brand's own font files
@@ -607,7 +607,7 @@ _KINDS = {
     "int": "a whole number",
     "date": "a date (YYYY-MM-DD)",
     "number": "a number",
-    "colour": 'a hex colour, e.g. "#6b1f4a"',
+    "colour": 'a hex colour, e.g. "#9b131c"',
     "table": "a table",
     "tables": "named tables, e.g. [import.bank.ubs]",
     "map": "a table of strings",

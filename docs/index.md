@@ -4,6 +4,8 @@ title: Swiss bookkeeping as plain text
 
 # quints
 
+![Sealambda quints](assets/banner.svg)
+
 Swiss bookkeeping as plain text: VAT (MWST) returns, QR-bill invoices and
 statutory statements for a GmbH, AG or Einzelfirma, on
 [beancount](https://github.com/beancount/beancount) and
