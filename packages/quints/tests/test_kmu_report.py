@@ -102,7 +102,9 @@ def _statements(
         erfolg: kmu.ErfolgReport,
         lang: str,
         out: Path,
-        prior: tuple[kmu.BilanzReport, kmu.ErfolgReport] | None = None,
+        *,
+        prior: tuple[kmu.BilanzReport, kmu.ErfolgReport] | None,
+        **_: object,
     ) -> Path:
         seen.append((bilanz, erfolg))
         priors.append(prior)

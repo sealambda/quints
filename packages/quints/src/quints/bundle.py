@@ -64,7 +64,9 @@ def write(
 
     for lang in langs:
         name = f"statements-{stem}.{lang}.pdf"
-        report_pdf.render_pdf(bilanz, erfolg, lang, out / name, prior=prior)
+        report_pdf.render_pdf(
+            bilanz, erfolg, lang, out / name, ledger_path=ledger_path, cfg=cfg, prior=prior
+        )
         manifest.files.append(name)
         for kind, report, render in (
             ("bilanz", bilanz, kmu.render_bilanz),

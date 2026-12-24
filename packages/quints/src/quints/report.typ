@@ -46,17 +46,18 @@
     align(left + top,
       if d.brand.logo != none {
         image(d.brand.logo, height: d.brand.logo_height * 1mm, alt: d.issuer.name)
-      } else if d.issuer.name != "" {
+      } else {
         disp(d.issuer.name, size: 17pt)
       }
     ),
-    align(right + top)[
+    // Without an issuer file the name on the left is all there is to print.
+    align(right + top, if d.issuer.address.len() > 0 [
       #set text(size: 7.5pt, fill: subtle)
       #set par(leading: 0.55em)
-      #if d.issuer.name != "" [#text(fill: ink, weight: "medium")[#d.issuer.name] \ ]
+      #text(fill: ink, weight: "medium")[#d.issuer.name] \
       #d.issuer.address.join(linebreak())
       #if d.issuer.vat_id not in (none, "") [ \ #d.issuer.vat_id ]
-    ],
+    ]),
   )
   v(4mm)
   line(length: 100%, stroke: 0.5pt + rule)

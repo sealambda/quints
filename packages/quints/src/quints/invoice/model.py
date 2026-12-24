@@ -865,6 +865,13 @@ def load_issuer(path: Path) -> Issuer:
     return issuer
 
 
+def issuer_beside(ledger_path: Path) -> Issuer | None:
+    """The issuer of the books: `invoicing/issuer.yaml` beside the ledger, or
+    None without one. Never looked up from the working directory."""
+    path = ledger_path.parent / "invoicing" / "issuer.yaml"
+    return load_issuer(path) if path.exists() else None
+
+
 def load_customers(path: Path) -> CustomerRegistry:
     return CustomerRegistry.model_validate(load_mapping(path))
 

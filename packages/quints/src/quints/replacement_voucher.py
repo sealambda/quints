@@ -189,24 +189,24 @@ def render(
     payment_proof: str,
     lang: str,
     on: Date,
-    issuer_path: Path,
+    ledger_path: Path,
     cfg: config.Config,
 ) -> Path:
     """The voucher as a one-page PDF in ``lang``, dated ``on``.
 
     Same pipeline as the statements: context → ``data.json`` → ``typst.compile``
-    (PDF/A-2a + PDF/UA-1), with the issuer's identity and brand when
-    ``issuer_path`` exists, else the entity name alone.
+    (PDF/A-2a + PDF/UA-1), with the identity and brand of the issuer beside
+    the ledger, else the entity name alone.
     """
     # Imported here: the loader plugin imports this module on every load of the
     # books, and must not pay for Typst and pydantic.
     import typst
     from babel.dates import format_date
 
-    from .invoice.model import Brand, load_issuer, money
+    from .invoice.model import Brand, issuer_beside, money
     from .invoice.render import brand_context, fonts
 
-    issuer = load_issuer(issuer_path) if issuer_path.exists() else None
+    issuer = issuer_beside(ledger_path)
     brand = issuer.brand if issuer else Brand()
     labels, locale, txn = LABELS[lang], f"{lang}_CH", voucher.txn
     name = issuer.name if issuer else cfg.entity_name
@@ -297,7 +297,7 @@ def issue(
         payment_proof=payment_proof,
         lang=lang,
         on=on,
-        issuer_path=root / "invoicing" / "issuer.yaml",
+        ledger_path=ledger_path,
         cfg=cfg,
     )
     path, header = Path(str(txn.meta["filename"])), int(txn.meta["lineno"])
