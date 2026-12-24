@@ -332,7 +332,7 @@ and every other PDF:
 [brand]
 logo = "brand/wordmark.svg"    # relative to quints.toml
 logo_height = 9                # mm
-accent = "#6b1f4a"             # title, amount due, leading rules
+accent = "#6b1f4a"             # the line above the items; never text
 font = "Geist"                 # body copy
 font_display = "Newsreader"    # the title
 font_mono = "Geist Mono"       # every figure, IBAN and reference

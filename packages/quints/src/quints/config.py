@@ -219,8 +219,8 @@ class Brand:
     exist is checked when a document renders (:mod:`quints.pdf`).
     """
 
-    accent: str = "#6b1f4a"  # title, amount due, leading rules
-    ink: str = "#1c1618"  # body copy
+    accent: str = "#6b1f4a"  # one line or bar a page, never text
+    ink: str = "#1c1618"  # text
     subtle: str = "#655753"  # labels and secondary text
     rule: str = "#cfbdb7"  # hairlines
     panel: str = "#ede4e0"  # fill behind bounded blocks

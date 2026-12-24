@@ -1,13 +1,14 @@
 """One `[brand]` block styles every PDF quints prints, wherever it is run from."""
 
 import json
+import re
 from pathlib import Path
 
 import pytest
 import typst
 from typer.testing import CliRunner
 
-from quints import init
+from quints import init, pdf
 from quints.cli import app
 
 runner = CliRunner()
@@ -68,3 +69,16 @@ def test_one_brand_block_styles_every_document_from_anywhere(
     res = runner.invoke(app, command)
     assert res.exit_code == 0, res.output
     assert seen == [("#224466", wordmark)]
+
+
+TEMPLATES = sorted(pdf.BRAND_TEMPLATE.parent.rglob("*.typ"))
+
+
+@pytest.mark.parametrize("template", TEMPLATES, ids=lambda path: path.stem)
+def test_the_accent_is_one_line_a_page_and_never_text(template: Path) -> None:
+    code = re.sub(r"//.*", "", template.read_text())
+    uses = [line.strip() for line in code.splitlines() if re.search(r"\baccent\b", line)]
+    if template == pdf.BRAND_TEMPLATE:
+        assert uses == ["#let accent = rgb(d.brand.accent)"]
+    else:
+        assert len(uses) == 1 and re.search(r"stroke: (\(left: )?\dpt \+ accent\)", uses[0])

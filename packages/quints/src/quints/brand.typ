@@ -5,8 +5,8 @@
 //
 // No family name, hex colour or asset path is hard-coded here or in a template:
 // all of it is `[brand]` in quints.toml, read from `data.json`. The tokens are:
-//   accent  — the one saturated colour: title, rules that lead, the amount due
-//   ink     — body copy            subtle — labels and secondary text
+//   accent  — the one saturated colour: one line or bar a page, never text
+//   ink     — text                 subtle — labels and secondary text
 //   rule    — hairlines            panel  — fill behind bounded blocks
 // and three families: `font` (body), `font_display` (title), `font_mono` —
 // identifiers that are matched on (invoice no., IBAN, account code) and amounts.

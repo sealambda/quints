@@ -2,8 +2,8 @@
 // One page per statement: Bilanz, then Erfolgsrechnung. Each amount column is
 // headed by its year; a second one carries the prior year (Art. 958d Abs. 2 OR).
 //
-// Tokens, families, labels and header come from brand.typ: accent leads (title,
-// section heads, the rules above totals), mono carries account codes and amounts.
+// Tokens, families, labels and header come from brand.typ. Accent is the line
+// above each table; mono carries account codes and amounts.
 #import "brand.typ": *
 #let prior = d.columns.len() > 1
 #let margin-top = 16mm
@@ -25,7 +25,7 @@
 #set text(font: body, size: 9.5pt, fill: ink, lang: d.lang, region: "CH")
 #set par(justify: false, leading: 0.65em)
 // A text box ends at the baseline: the gap below clears the title's descenders.
-#show heading.where(level: 1): it => block(below: 4.5mm, disp(it.body, size: 25pt, fill: accent))
+#show heading.where(level: 1): it => block(below: 4.5mm, disp(it.body, size: 25pt))
 
 // What a line is, from the flags report_pdf.py sets: a section head carries
 // no figure in either year, a subtotal is bold, a total also takes a rule.
@@ -44,7 +44,7 @@
   v(8mm)
   let kinds = s.lines.map(kind)
   table(
-    columns: (12mm, 1fr, ..d.columns.map(_ => 27mm)),
+    columns: (auto, 1fr, ..d.columns.map(_ => 27mm)),
     column-gutter: (3mm, 6mm, 6mm),
     // Air above each section head and subtotal groups the lines beneath them.
     inset: (x, y) => (
@@ -70,14 +70,14 @@
         fig(a, weight: weight, fill: fill, size: if k == "account" { 8.5pt } else { 9.5pt })
       }
       let lbl = if k == "section" {
-        label(line.label, fill: accent)
+        label(line.label, fill: ink)
       } else if k == "account" {
         pad(left: 4mm, text(size: 8.5pt, fill: subtle)[#line.label])
       } else if k in ("subtotal", "total") {
         text(weight: "medium")[#line.label]
       } else [#line.label]
       (
-        ..if k == "total" { (table.hline(stroke: 1pt + accent),) }
+        ..if k == "total" { (table.hline(stroke: 1pt + ink),) }
           else if k == "subtotal" { (table.hline(stroke: 0.5pt + rule),) } else { () },
         fig(line.code, fill: subtle, size: 8.5pt),
         lbl,
