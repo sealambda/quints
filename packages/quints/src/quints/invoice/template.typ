@@ -1,16 +1,8 @@
-// quints invoice template — data-driven (reads data.json), two modes.
-//
-// Everything issuer-specific arrives through `data.json`: no family name, hex
-// colour or asset path is hard-coded here. The brand tokens are:
-//   accent  — the one saturated colour: title, rules that lead, the amount due
-//   ink     — body copy            subtle — labels and secondary text
-//   rule    — hairlines            panel  — fill behind bounded blocks
-// and three families: `font` (body), `font_display` (title), `font_mono` —
-// identifiers a payer matches on (invoice no., IBAN, reference) and amounts.
-// Dates, periods and units stay in the body face, with tabular figures.
-// `font_mono` defaults to the bundled Geist Mono; an issuer may swap in any
-// family (tabular figures are requested either way).
-#let d = json("data.json")
+// quints invoice template — data-driven (reads data.json), two modes. The brand
+// tokens, families, labels and header come from brand.typ. `mono` carries the
+// identifiers a payer matches on (invoice no., IBAN, reference) and amounts;
+// dates, periods and units stay in the body face, with tabular figures.
+#import "brand.typ": *
 // The invoice as Factur-X / ZUGFeRD data, for the payer's software (render.py).
 #if d.facturx {
   pdf.attach(
@@ -19,14 +11,6 @@
   )
 }
 #let L = d.labels
-#let accent = rgb(d.brand.accent)
-#let ink = rgb(d.brand.ink)
-#let subtle = rgb(d.brand.subtle)
-#let rule = rgb(d.brand.rule)
-#let panel = rgb(d.brand.panel)
-#let body = (d.brand.font, "Liberation Sans", "Arial")
-#let display = (d.brand.font_display, d.brand.font, "Liberation Sans", "Arial")
-#let mono = (d.brand.font_mono, d.brand.font, "Liberation Mono", "Courier New")
 #let lines(a) = a.join(linebreak())
 #let qrbill = d.payment.type == "qrbill"
 #let margin-top = 16mm
@@ -34,16 +18,6 @@
 // stays on the text column with everything else on the page.
 #let bleed = 8pt
 
-// Display face. `stretch` is only passed when the issuer actually asks for a
-// width other than normal: a font with no wdth axis fails to match against an
-// explicit stretch and silently falls back to the body face.
-#let disp(it, size: 10pt, fill: ink) = text(
-  font: display, size: size, weight: d.brand.display_weight, fill: fill,
-  ..(if d.brand.display_stretch != 100 { (stretch: d.brand.display_stretch * 1%) } else { (:) }),
-)[#it]
-
-// Small tracked capitals: every label in the document, at one size.
-#let label(it, fill: subtle) = text(size: 7pt, weight: "medium", tracking: 0.1em, fill: fill)[#upper(it)]
 // Identifiers and amounts. The mono family keeps columns on the digit;
 // `number-width` asks a proportional fallback for its tabular figures, so
 // alignment survives even when `font_mono` points at a non-monospace face.
@@ -81,25 +55,7 @@
 #show heading.where(level: 1): it => disp(it.body, size: 25pt, fill: accent)
 #show heading: set block(above: 0pt, below: 6mm)
 
-// ── Header: wordmark left, issuer identity right (Art. 26 Abs. 2 lit. a MWSTG) ─
-#grid(columns: (1fr, auto), column-gutter: 10mm,
-  align(left + top,
-    if d.brand.logo != none {
-      image(d.brand.logo, height: d.brand.logo_height * 1mm, alt: d.issuer.name)
-    } else {
-      disp(d.issuer.name, size: 17pt)
-    }
-  ),
-  align(right + top)[
-    #set text(size: 7.5pt, fill: subtle)
-    #set par(leading: 0.55em)
-    #text(fill: ink, weight: "medium")[#d.issuer.name] \
-    #lines(d.issuer.address)
-    #if d.issuer.vat_id != none [ \ #d.issuer.vat_id ]
-    #if d.issuer.email != none [ \ #link("mailto:" + d.issuer.email)[#d.issuer.email] ]
-    #if d.issuer.phone != none [ \ #d.issuer.phone ]
-  ],
-)
+#header
 #v(4mm)
 // Rules run to the same edge as the panel tints: the text column plus `bleed`.
 #pad(x: -bleed, line(length: 100%, stroke: 0.5pt + rule))

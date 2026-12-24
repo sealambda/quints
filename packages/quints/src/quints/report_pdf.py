@@ -7,26 +7,21 @@ and lines for the signatures (Art. 958 Abs. 3 OR). The notes (Anhang, Art.
 959c OR) are not part of it, and the PDF says so.
 
 All structure lives here as flat display lines (indent/code/label/amount/
-emphasis); the Typst template just lays them out. Same pipeline as the
-invoice: context → ``data.json`` → ``typst.compile`` (PDF/A-2a + PDF/UA-1).
+emphasis); the Typst template just lays them out (see :mod:`quints.pdf`).
 """
 
 from __future__ import annotations
 
-import json
-import shutil
 import tempfile
 from datetime import date
 from decimal import Decimal
 from pathlib import Path
 from typing import TypedDict
 
-import typst
 from babel.dates import format_date
 
-from . import config, kmu, ledger, ui
-from .invoice.model import Brand, Issuer, issuer_beside
-from .invoice.render import brand_context, fonts
+from . import config, kmu, ledger, pdf, ui
+from .invoice.model import Issuer, issuer_beside
 from .kmu import BilanzReport, ErfolgReport, RowLine, kmu_name, label
 
 TEMPLATE = Path(__file__).parent / "report.typ"
@@ -212,12 +207,11 @@ def build_context(
     lang: str,
     issuer: Issuer | None = None,
     prior: tuple[BilanzReport, ErfolgReport] | None = None,
-    logo: str | None = None,
     *,
     cfg: config.Config,
 ) -> dict[str, object]:
     """`prior` adds the comparative column; leave it out for a first year.
-    Without an issuer the statements carry the entity's name and the default brand."""
+    Without an issuer the statements carry the entity's name."""
     name = issuer.name if issuer else cfg.entity_name
     fx_note = ""
     if bilanz.converted:
@@ -252,7 +246,6 @@ def build_context(
             "address": issuer.address if issuer else [],
             "vat_id": issuer.vat_id if issuer else None,
         },
-        "brand": brand_context(issuer.brand if issuer else Brand(), logo),
         "violations": problems,
         "violations_title": label("problems_statements", lang),
         "bilanz": {
@@ -318,31 +311,7 @@ def render_pdf(
     prior: tuple[BilanzReport, ErfolgReport] | None = None,
 ) -> Path:
     issuer = issuer_beside(ledger_path)
-    brand = issuer.brand if issuer else Brand()
-    work = Path(tempfile.mkdtemp(prefix="quints-report-"))
-    try:
-        logo = None
-        if brand.logo and Path(brand.logo).exists():
-            logo = "logo" + Path(brand.logo).suffix
-            shutil.copy(brand.logo, work / logo)
-        ctx = build_context(bilanz, erfolg, lang, issuer, prior, logo, cfg=cfg)
-        (work / "data.json").write_text(json.dumps(ctx, ensure_ascii=False, indent=2))
-        shutil.copy(TEMPLATE, work / "report.typ")
-        out_path = Path(out_path)
-        out_path.parent.mkdir(parents=True, exist_ok=True)
-        # Same families, same machine-independence as the invoice (see
-        # `invoice.render._compile`). Archival PDF/A-2a + PDF/UA-1, never a
-        # silent plain-PDF fallback: the books' PDFs must stay readable — and
-        # their text extractable — for the ten years they are kept (Art. 958f OR).
-        font_paths, only_bundled = fonts(brand)
-        typst.compile(
-            str(work / "report.typ"),
-            output=str(out_path),
-            root=str(work),
-            font_paths=[str(p) for p in font_paths],
-            ignore_system_fonts=only_bundled,
-            pdf_standards=["a-2a", "ua-1"],
-        )
-        return out_path
-    finally:
-        shutil.rmtree(work, ignore_errors=True)
+    ctx = build_context(bilanz, erfolg, lang, issuer, prior, cfg=cfg)
+    brand = issuer.brand if issuer else pdf.Brand()
+    with tempfile.TemporaryDirectory(prefix="quints-report-") as work:
+        return pdf.compile_pdf(TEMPLATE, ctx, out_path, Path(work), brand)

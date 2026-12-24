@@ -641,14 +641,10 @@ def test_reverse_charge_flag_in_context():
 
 
 def test_brand_tokens_reach_the_template_context():
-    from quints.invoice.model import Brand
-    from quints.invoice.render import build_context
+    from quints.pdf import Brand, brand_context
 
     brand_in = Brand(accent="#6b1f4a", ink="#1c1618", font="Geist", font_mono="Geist Mono")
-    inv = _export()
-    brand = build_context(inv, ISSUER.model_copy(update={"brand": brand_in}), compute(inv), {})[
-        "brand"
-    ]
+    brand = brand_context(brand_in, None)
     assert brand["accent"] == "#6b1f4a"
     assert brand["ink"] == "#1c1618"
     assert brand["font_mono"] == "Geist Mono"
@@ -670,7 +666,7 @@ def test_brand_tokens_reach_the_template_context():
 
 def test_address_prints_where_the_envelope_window_is(tmp_path: Path):
     from quints.invoice import render
-    from quints.invoice.model import Brand
+    from quints.pdf import Brand
 
     # The default shows through every standard Swiss and DIN window (see
     # docs/guides/invoicing.md § Post it in a window envelope).
@@ -688,14 +684,9 @@ def test_address_prints_where_the_envelope_window_is(tmp_path: Path):
 def test_brand_font_families_fall_back_to_the_body_face():
     # Explicitly nulled display/mono families follow the body face; the
     # defaults themselves are the bundled brand (Newsreader / Geist Mono).
-    from quints.invoice.model import Brand
-    from quints.invoice.render import build_context
+    from quints.pdf import Brand, brand_context
 
-    issuer = ISSUER.model_copy(
-        update={"brand": Brand(font="Mona Sans", font_display=None, font_mono=None)}
-    )
-    inv = _export()
-    brand = build_context(inv, issuer, compute(inv), {})["brand"]
+    brand = brand_context(Brand(font="Mona Sans", font_display=None, font_mono=None), None)
     assert brand["font_display"] == "Mona Sans"
     assert brand["font_mono"] == "Mona Sans"
 
@@ -703,15 +694,14 @@ def test_brand_font_families_fall_back_to_the_body_face():
 def test_brand_defaults_are_the_bundled_families():
     # An unconfigured issuer must never depend on machine-installed fonts:
     # every default family ships with the package.
-    from quints.invoice.model import Brand
-    from quints.invoice.render import BUNDLED_FAMILIES
+    from quints.pdf import BUNDLED_FAMILIES, Brand
 
     b = Brand()
     assert {b.font, b.font_display, b.font_mono} <= BUNDLED_FAMILIES
 
 
 def test_brand_rejects_a_non_hex_colour():
-    from quints.invoice.model import Brand
+    from quints.pdf import Brand
 
     for bad in ("tyrian", "#6b1f4", "6b1f4a", "rgb(107,31,74)"):
         with pytest.raises(ValidationError):
@@ -721,7 +711,7 @@ def test_brand_rejects_a_non_hex_colour():
 def test_brand_accepts_every_hex_form_typst_takes():
     """`accent` was an unconstrained `str` handed straight to Typst's `rgb()`.
     Validating it must not reject a shorthand palette that rendered before."""
-    from quints.invoice.model import Brand
+    from quints.pdf import Brand
 
     for good in ("#fff", "#fff8", "#6b1f4a", "#6b1f4aff"):
         assert Brand(accent=good).accent == good
@@ -855,7 +845,7 @@ def test_render_embeds_bundled_font(tmp_path: Path):
     import pytest
 
     from quints.invoice import render
-    from quints.invoice.model import Brand
+    from quints.pdf import Brand
 
     # Brand fonts are entity assets (ledger repo's invoicing/), not package
     # fixtures — exercise embedding only where they exist.
@@ -899,16 +889,16 @@ def test_qr_bill_keeps_a_permitted_face_without_system_fonts(tmp_path: Path):
     payment part sets headings bold, so a real `-Bold` face has to be embedded.
     """
     from quints.invoice import render
-    from quints.invoice.model import Brand
+    from quints.pdf import BUNDLED_FONTS, Brand
 
     # Pointing font_dir at our own bundle is the smallest issuer that ships
     # fonts, which is what switches machine-installed families off.
-    issuer = ISSUER.model_copy(update={"brand": Brand(font_dir=str(render.BUNDLED_FONTS))})
+    issuer = ISSUER.model_copy(update={"brand": Brand(font_dir=str(BUNDLED_FONTS))})
     out = tmp_path / "inv.pdf"
     render.render(_domestic(), issuer, out)
-    pdf = out.read_bytes()
-    assert b"LiberationSans-Bold" in pdf
-    assert b"DejaVu" not in pdf and b"Libertinus" not in pdf
+    data = out.read_bytes()
+    assert b"LiberationSans-Bold" in data
+    assert b"DejaVu" not in data and b"Libertinus" not in data
 
 
 def test_issuer_bundled_fonts_switch_off_machine_fonts(
@@ -922,7 +912,7 @@ def test_issuer_bundled_fonts_switch_off_machine_fonts(
     import typst
 
     from quints.invoice import render
-    from quints.invoice.model import Brand
+    from quints.pdf import BUNDLED_FONTS, Brand
 
     seen: list[object] = []
 
@@ -932,7 +922,7 @@ def test_issuer_bundled_fonts_switch_off_machine_fonts(
 
     monkeypatch.setattr(typst, "compile", spy)
 
-    fonts = render.BUNDLED_FONTS  # any real directory will do
+    fonts = BUNDLED_FONTS  # any real directory will do
     for brand, expected in [
         (Brand(font_dir=str(fonts)), True),
         (Brand(), True),  # default brand = bundled families only

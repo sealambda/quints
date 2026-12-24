@@ -2,28 +2,25 @@
 
 from __future__ import annotations
 
-import json
 import re
-import shutil
 import tempfile
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
-from datetime import UTC, date, datetime, timedelta
+from datetime import date, timedelta
 from decimal import Decimal
 from pathlib import Path
 from typing import TypedDict, TypeVar
 
-import typst
 from babel import Locale
 from babel.dates import format_date
 
+from .. import pdf
 from . import bank, epc, facturx, qr, structured
 from . import reference as ref_mod
 from .labels import labels as get_labels
 from .model import (
     Advance,
     BankAccount,
-    Brand,
     Invoice,
     Issuer,
     LineItem,
@@ -37,12 +34,6 @@ from .model import (
 )
 
 TEMPLATE = Path(__file__).parent / "template.typ"
-# Always on the search path: the default brand families (Geist, Geist Mono,
-# Newsreader) plus Liberation Sans — the template's last-resort fallback and
-# the only face the QR-bill payment part is allowed to use that we can ship.
-# See fonts/README.md.
-BUNDLED_FONTS = Path(__file__).parent / "fonts"
-BUNDLED_FAMILIES = frozenset({"Geist", "Geist Mono", "Newsreader", "Liberation Sans"})
 
 
 @dataclass(frozen=True)
@@ -79,7 +70,6 @@ class InvoiceContext(TypedDict):
     totals: dict[str, str | bool | list[dict[str, str]]]
     payment: Mapping[str, str | None]
     notes: list[str]
-    brand: dict[str, str | float | bool | None]
 
 
 def _fmt_date(d: date, locale: str) -> str:
@@ -94,7 +84,6 @@ def build_context(
     totals: Totals,
     payment: Mapping[str, str | None],
     reverse_charge: bool = False,
-    logo: str | None = None,
     facturx: bool = False,
     reminder: Reminder | None = None,
 ) -> InvoiceContext:
@@ -237,7 +226,6 @@ def build_context(
             ),
             *notes,
         ],
-        "brand": brand_context(issuer.brand, logo),
     }
 
 
@@ -331,64 +319,6 @@ def _totals_context(inv: Invoice, totals: Totals) -> dict[str, str | bool | list
         # may not mention the tax at all (Art. 27 Abs. 1 MWSTG).
         "vat_registered": totals.vat_registered,
     }
-
-
-def brand_context(brand: Brand, logo: str | None) -> dict[str, str | float | bool | None]:
-    """The brand tokens a template reads (`logo` is the copied file's name)."""
-    return {
-        "accent": brand.accent,
-        "font": brand.font,
-        "font_display": brand.font_display or brand.font,
-        "display_stretch": brand.font_display_stretch,
-        "display_weight": brand.font_display_weight,
-        "font_mono": brand.font_mono or brand.font,
-        "ink": brand.ink,
-        "subtle": brand.subtle,
-        "rule": brand.rule,
-        "panel": brand.panel,
-        "logo": logo,
-        "logo_height": brand.logo_height,
-        "credit": brand.credit,
-        "address_window": brand.address_window,
-        "address_top": brand.address_top,
-    }
-
-
-def _compile(
-    main: Path,
-    output: Path,
-    root: Path,
-    font_paths: list[Path],
-    only_bundled: bool,
-    issued: date,
-) -> None:
-    """Compile to PDF/A-3a + PDF/UA-1 — never a silent plain-PDF fallback: an
-    invoice is kept, readable, for ten years (Art. 958f OR, Art. 70 MWSTG).
-    Level A (tagged, Unicode text, alt text on every image) over B: the archive
-    copy stays searchable and its text extractable, and the payer's screen
-    reader can read it. A-3 over A-2 for the one thing it adds: an embedded
-    file, the machine-readable invoice (`facturx.py`) that rides along.
-
-    `only_bundled` switches machine-installed families off. Without it, a
-    variable font installed on the designer's machine shadows the bundled (or
-    issuer-shipped) static cuts of the same family and every weight silently
-    collapses to the variable font's default instance, so the same invoice
-    renders differently on a colleague's machine. Only an issuer who names a
-    family that neither we nor they ship keeps system fonts on.
-
-    The PDF is dated the issue date, not the moment of rendering: the same
-    invoice then renders to the same bytes, so an archived copy can be checked
-    by rendering it again.
-    """
-    typst.compile(
-        str(main),
-        output=str(output),
-        root=str(root),
-        font_paths=[str(p) for p in font_paths],
-        ignore_system_fonts=only_bundled,
-        pdf_standards=["a-3a", "ua-1"],
-        timestamp=int(datetime(issued.year, issued.month, issued.day, tzinfo=UTC).timestamp()),
-    )
 
 
 # The suffix that makes a Swiss UID a VAT number (MWST / TVA / IVA, and the
@@ -524,16 +454,6 @@ def check(inv: Invoice, issuer: Issuer, vat_registered: bool = True) -> Totals:
     return totals
 
 
-def fonts(brand: Brand) -> tuple[list[Path], bool]:
-    """(font search path, whether only the bundled families may be used)."""
-    font_dir = brand.font_dir
-    issuer_fonts = [Path(font_dir)] if font_dir and Path(font_dir).is_dir() else []
-    # Ours first so the guaranteed fallback is always resolvable; the
-    # issuer's own families win on name, not on search order.
-    named = {brand.font, brand.font_display or brand.font, brand.font_mono or brand.font}
-    return [BUNDLED_FONTS, *issuer_fonts], bool(issuer_fonts) or named <= BUNDLED_FAMILIES
-
-
 def render(
     inv: Invoice,
     issuer: Issuer,
@@ -552,8 +472,8 @@ def render(
     account = issuer.account(inv.currency)
 
     reverse_charge = _reverse_charge(inv)
-    work = Path(tempfile.mkdtemp(prefix="quints-inv-"))
-    try:
+    with tempfile.TemporaryDirectory(prefix="quints-inv-") as tmp:
+        work = Path(tmp)
         qr_payload = None
         if totals.amount_due <= 0:
             # Advances covered it all, or it is a credit note: nothing to pay.
@@ -579,13 +499,6 @@ def render(
             if qr_payload:
                 epc.write_svg(qr_payload, work / "epc.svg")
 
-        logo = issuer.brand.logo
-        logo_name = None
-        if logo and Path(logo).exists():
-            dest = work / ("logo" + Path(logo).suffix)
-            shutil.copy(logo, dest)
-            logo_name = dest.name
-
         # The same invoice as data, attached for the payer's software. Not on
         # a pro forma or a reminder: a machine would book it as the invoice.
         structured_data = not inv.proforma and reminder is None
@@ -598,20 +511,20 @@ def render(
             totals,
             payment,
             reverse_charge,
-            logo=logo_name,
             facturx=structured_data,
             reminder=reminder,
         )
-        (work / "data.json").write_text(json.dumps(ctx, ensure_ascii=False, indent=2))
-        shutil.copy(TEMPLATE, work / "template.typ")
-
-        font_paths, only_bundled = fonts(issuer.brand)
-        out_path = Path(out_path)
-        out_path.parent.mkdir(parents=True, exist_ok=True)
-        dated = reminder.on if reminder else inv.issue_date
-        _compile(work / "template.typ", out_path, work, font_paths, only_bundled, dated)
+        # A-3 over A-2 for the one thing it adds: an embedded file, the
+        # machine-readable invoice (`facturx.py`) that rides along.
+        pdf.compile_pdf(
+            TEMPLATE,
+            ctx,
+            out_path,
+            work,
+            issuer.brand,
+            standard="a-3a",
+            dated=reminder.on if reminder else inv.issue_date,
+        )
         if structured_data:
             out_path.write_bytes(facturx.embed_metadata(out_path.read_bytes()))
-        return out_path, totals, qr_payload
-    finally:
-        shutil.rmtree(work, ignore_errors=True)
+    return out_path, totals, qr_payload
