@@ -1,8 +1,8 @@
 """Statutory statements as one PDF artifact (Typst) — plan 3 step 4.
 
 Bilanz + Erfolgsrechnung in the requested language, issuer identity and brand
-from ``invoicing/issuer.yaml`` (the invoice's tokens, fonts and wordmark), with
-the prior year's figures (Art. 958d Abs. 2 OR)
+from ``invoicing/issuer.yaml`` beside the ledger (the invoice's tokens, fonts and
+wordmark), with the prior year's figures (Art. 958d Abs. 2 OR)
 and lines for the signatures (Art. 958 Abs. 3 OR). The notes (Anhang, Art.
 959c OR) are not part of it, and the PDF says so.
 
@@ -25,12 +25,11 @@ import typst
 from babel.dates import format_date
 
 from . import config, kmu, ledger, ui
-from .invoice.model import Brand, Issuer, load_issuer
+from .invoice.model import Brand, Issuer, issuer_beside
 from .invoice.render import brand_context, fonts
 from .kmu import BilanzReport, ErfolgReport, RowLine, kmu_name, label
 
 TEMPLATE = Path(__file__).parent / "report.typ"
-DEFAULT_ISSUER = Path("invoicing/issuer.yaml")
 
 
 class Line(TypedDict):
@@ -214,9 +213,12 @@ def build_context(
     issuer: Issuer | None = None,
     prior: tuple[BilanzReport, ErfolgReport] | None = None,
     logo: str | None = None,
+    *,
+    cfg: config.Config,
 ) -> dict[str, object]:
     """`prior` adds the comparative column; leave it out for a first year.
-    Without an issuer the statements carry no identity and the default brand."""
+    Without an issuer the statements carry the entity's name and the default brand."""
+    name = issuer.name if issuer else cfg.entity_name
     fx_note = ""
     if bilanz.converted:
         parts = ", ".join(f"{_money(v, lang)} {c}" for c, v in sorted(bilanz.converted.items()))
@@ -243,10 +245,10 @@ def build_context(
         "lang": lang,
         "columns": columns,
         "head": {"code": label("account", lang), "item": label("item", lang)},
-        "document": {"title": f"{title} · {issuer.name}" if issuer else title},
+        "document": {"title": f"{title} · {name}"},
         "signatures": {k: label(k, lang) for k in _SIGNATURES},
         "issuer": {
-            "name": issuer.name if issuer else "",
+            "name": name,
             "address": issuer.address if issuer else [],
             "vat_id": issuer.vat_id if issuer else None,
         },
@@ -310,10 +312,12 @@ def render_pdf(
     erfolg: ErfolgReport,
     lang: str,
     out_path: Path,
-    issuer_path: Path = DEFAULT_ISSUER,
+    *,
+    ledger_path: Path,
+    cfg: config.Config,
     prior: tuple[BilanzReport, ErfolgReport] | None = None,
 ) -> Path:
-    issuer = load_issuer(issuer_path) if issuer_path.exists() else None
+    issuer = issuer_beside(ledger_path)
     brand = issuer.brand if issuer else Brand()
     work = Path(tempfile.mkdtemp(prefix="quints-report-"))
     try:
@@ -321,7 +325,7 @@ def render_pdf(
         if brand.logo and Path(brand.logo).exists():
             logo = "logo" + Path(brand.logo).suffix
             shutil.copy(brand.logo, work / logo)
-        ctx = build_context(bilanz, erfolg, lang, issuer, prior, logo)
+        ctx = build_context(bilanz, erfolg, lang, issuer, prior, logo, cfg=cfg)
         (work / "data.json").write_text(json.dumps(ctx, ensure_ascii=False, indent=2))
         shutil.copy(TEMPLATE, work / "report.typ")
         out_path = Path(out_path)

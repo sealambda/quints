@@ -84,7 +84,8 @@ quints report statements --year 2026 --lang de
 
 Bilanz and Erfolgsrechnung as one PDF, in German (`--lang de`), French,
 Italian or English,
-with your identity from `invoicing/issuer.yaml`. `--out` picks the path. Both
+with your identity from `invoicing/issuer.yaml` beside the ledger, or the
+entity's name alone without that file. `--out` picks the path. Both
 statements cover the same fiscal year: `--from` (default 1 January) to `--at`
 (default 31 December).
 

@@ -1,12 +1,17 @@
 """Tests for the statutory-statements PDF context (structure + i18n)."""
 
+import json
 from pathlib import Path
 
 import pytest
+import typst
+from typer.testing import CliRunner
 
-from quints import kmu, report_pdf
+from quints import config, kmu, report_pdf
+from quints.cli import app
 from quints.invoice.model import load_issuer
 
+CFG = config.Config(entity_name="Acme GmbH")
 LEDGER = """
 2024-01-01 open Assets:CH:GmbH:Current:UBS:CHF CHF
     kmu: "1020"
@@ -87,7 +92,12 @@ def test_erfolg_lines_flip_expense_signs(tmp_path: Path):
 def test_render_pdf_produces_file(tmp_path: Path):
     bilanz, erfolg = _reports(tmp_path)
     out = report_pdf.render_pdf(
-        bilanz, erfolg, "de", tmp_path / "statements.pdf", issuer_path=Path("invoicing/issuer.yaml")
+        bilanz,
+        erfolg,
+        "de",
+        tmp_path / "statements.pdf",
+        ledger_path=tmp_path / "main.bean",
+        cfg=CFG,
     )
     assert out.exists() and out.stat().st_size > 10_000
     assert out.read_bytes()[:5] == b"%PDF-"
@@ -104,12 +114,14 @@ def test_the_pdf_reads_in_french_and_italian(
     tmp_path: Path, lang: str, title: str, as_at: str, place: str, fx: str
 ):
     bilanz, erfolg = _reports(tmp_path)
-    ctx = report_pdf.build_context(bilanz, erfolg, lang)
-    assert ctx["document"] == {"title": title}
+    ctx = report_pdf.build_context(bilanz, erfolg, lang, cfg=CFG)
+    assert ctx["document"] == {"title": f"{title} · Acme GmbH"}  # no issuer file: the entity
     assert ctx["bilanz"]["subtitle"] == f"{as_at} · Art. 959a CO · CHF"  # pyright: ignore[reportIndexIssue]
     assert ctx["signatures"]["place_date"] == place  # pyright: ignore[reportIndexIssue]
     assert fx in ctx["bilanz"]["note"]  # pyright: ignore[reportIndexIssue]
-    out = report_pdf.render_pdf(bilanz, erfolg, lang, tmp_path / "s.pdf")
+    out = report_pdf.render_pdf(
+        bilanz, erfolg, lang, tmp_path / "s.pdf", ledger_path=tmp_path / "main.bean", cfg=CFG
+    )
     assert out.read_bytes()[:5] == b"%PDF-"
 
 
@@ -139,19 +151,20 @@ def test_render_pdf_with_prior_year(tmp_path: Path):
         kmu.compute_bilanz(f, "2025-12-31", date_from="2025-01-01"),
         kmu.compute_erfolg(f, "2025-01-01", "2025-12-31"),
     )
-    ctx = report_pdf.build_context(bilanz, erfolg, "de", prior=prior)
+    ctx = report_pdf.build_context(bilanz, erfolg, "de", prior=prior, cfg=CFG)
     assert ctx["columns"] == ["2026", "2025"]
-    out = report_pdf.render_pdf(bilanz, erfolg, "de", tmp_path / "s.pdf", prior=prior)
+    out = report_pdf.render_pdf(
+        bilanz, erfolg, "de", tmp_path / "s.pdf", ledger_path=f, cfg=CFG, prior=prior
+    )
     assert out.read_bytes()[:5] == b"%PDF-"
 
 
 def test_statements_wear_the_issuer_brand(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     """Same bundled families and archival standards as the invoice: no
     machine-installed font can stand in, and the issuer's accent leads."""
-    import typst
-
     bilanz, erfolg = _reports(tmp_path)
-    issuer = tmp_path / "issuer.yaml"
+    issuer = tmp_path / "invoicing" / "issuer.yaml"
+    issuer.parent.mkdir()
     issuer.write_text(
         'name: Acme GmbH\naddress: ["Weg 1", "8000 Zürich"]\nbrand:\n  accent: "#224466"\n'
     )
@@ -161,12 +174,47 @@ def test_statements_wear_the_issuer_brand(tmp_path: Path, monkeypatch: pytest.Mo
         seen.update(kwargs)
 
     monkeypatch.setattr(typst, "compile", spy)
-    report_pdf.render_pdf(bilanz, erfolg, "de", tmp_path / "s.pdf", issuer_path=issuer)
+    report_pdf.render_pdf(
+        bilanz, erfolg, "de", tmp_path / "s.pdf", ledger_path=tmp_path / "main.bean", cfg=CFG
+    )
     assert seen["ignore_system_fonts"] is True
     assert seen["pdf_standards"] == ["a-2a", "ua-1"]
 
-    ctx = report_pdf.build_context(bilanz, erfolg, "de", load_issuer(issuer))
+    ctx = report_pdf.build_context(bilanz, erfolg, "de", load_issuer(issuer), cfg=CFG)
     assert ctx["brand"]["accent"] == "#224466"  # pyright: ignore[reportIndexIssue]
     assert "per 30.06.2026 · Art. 959a OR" in ctx["bilanz"]["subtitle"]  # pyright: ignore[reportIndexIssue]
-    english = report_pdf.build_context(bilanz, erfolg, "en")
+    english = report_pdf.build_context(bilanz, erfolg, "en", cfg=CFG)
     assert "Art. 959a CO" in english["bilanz"]["subtitle"]  # pyright: ignore[reportIndexIssue]
+
+
+@pytest.mark.parametrize("command", ["statements", "bundle"])
+def test_identity_comes_from_the_books_not_the_working_directory(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, command: str
+):
+    """Run from elsewhere with `-f`: the issuer beside the ledger is on the page,
+    and without an issuer file the entity's name is."""
+    books, elsewhere = tmp_path / "books", tmp_path / "elsewhere"
+    (books / "invoicing").mkdir(parents=True)
+    (elsewhere / "invoicing").mkdir(parents=True)
+    (books / "main.bean").write_text(LEDGER)
+    (books / "quints.toml").write_text('[entity]\nname = "Entity GmbH"\n')
+    issuer = books / "invoicing" / "issuer.yaml"
+    issuer.write_text('name: Beside GmbH\naddress: ["Weg 1"]\nvat_id: CHE-1\n')
+    (elsewhere / "invoicing" / "issuer.yaml").write_text('name: Wrong AG\naddress: ["Weg 2"]\n')
+    monkeypatch.chdir(elsewhere)
+    seen: list[dict[str, object]] = []
+
+    def spy(main: str, *, output: str, **_: object) -> None:
+        seen.append(json.loads(Path(main).with_name("data.json").read_text())["issuer"])
+        Path(output).write_bytes(b"%PDF-")
+
+    monkeypatch.setattr(typst, "compile", spy)
+    args = ["report", command, "--year", "2026", "--lang", "de", "-o", str(tmp_path / "out")]
+    for expected in (
+        {"name": "Beside GmbH", "address": ["Weg 1"], "vat_id": "CHE-1"},
+        {"name": "Entity GmbH", "address": [], "vat_id": None},
+    ):
+        res = CliRunner().invoke(app, [*args, "-f", str(books / "main.bean")])
+        assert res.exit_code == 0, res.output
+        assert seen.pop() == expected
+        issuer.unlink(missing_ok=True)

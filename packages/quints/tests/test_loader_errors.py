@@ -98,7 +98,7 @@ def test_statements_pdf_lists_loader_errors_once(tmp_path: Path) -> None:
     led = _broken(tmp_path)
     b = kmu.compute_bilanz(led, "2026-12-31", config.Config())
     e = kmu.compute_erfolg(led, "2026-01-01", "2026-12-31", config.Config())
-    ctx = report_pdf.build_context(b, e, "en")
+    ctx = report_pdf.build_context(b, e, "en", cfg=config.Config())
     problems = ctx["violations"]
     assert isinstance(problems, list) and len(problems) == len(b.violations) >= 2
 

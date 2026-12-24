@@ -2273,7 +2273,15 @@ def statements(
         file, date_from, balance_date, prior=from_ is None
     )
     out = out or Path(f"statements-{year}-{lang}.pdf")
-    path = report_pdf.render_pdf(bilanz_report, erfolg_report, lang, out, prior=prior)
+    path = report_pdf.render_pdf(
+        bilanz_report,
+        erfolg_report,
+        lang,
+        out,
+        ledger_path=file,
+        cfg=config_mod.get(),
+        prior=prior,
+    )
     typer.secho(f"Wrote {path}", fg="green")
     if prior is None and from_ is None:
         typer.secho(
